@@ -1,0 +1,23 @@
+{
+  "name": "object-atlas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node build.mjs",
+    "start": "node serve.mjs",
+    "check:layout": "node scripts/inspect-exhibit.mjs",
+    "test:browser": "node tests/browser.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "draco3d": "^1.5.9",
+    "esbuild": "0.25.11",
+    "ktx2-encoder": "^0.6.0",
+    "playwright-core": "1.56.1"
+  }
+}

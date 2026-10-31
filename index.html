@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#171713">
+  <meta name="description" content="用另一种视角，认识食物与物件。可交互、可替换的三维拆解图鉴。">
+  <title>解物志 · Object Atlas</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23171713'/%3E%3Cpath d='M8 14l12-6 12 6-12 6zm0 7 12 6 12-6M8 28l12 6 12-6' fill='none' stroke='%23e5aa65' stroke-width='2'/%3E%3C/svg%3E">
+  <!-- APP_STYLE -->
+</head>
+<body>
+  <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-hidden" viewBox="0 0 24 24"><path d="m3 3 18 18M10 5c7-1 12 7 12 7s-2 4-5 5M6 6c-2 2-4 6-4 6s4 7 10 7l3-1"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="5"/><path d="m18 4 4 5-5 2M12 3v18"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M12 3v18m-4-4 4 4 4-4M8 7l4-4 4 4M3 12h5m8 0h5"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M12 3v6m0 6v6M8 5l4 4 4-4m-8 14 4-4 4 4M3 12h18"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8V4Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 4v16m8-16v16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></symbol>
+    <symbol id="i-pedestal" viewBox="0 0 24 24"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3ZM4 12l8 4 8-4M4 16.5l8 4 8-4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/></symbol>
+  </defs></svg>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="解物志首页"><span class="brand-mark"><svg><use href="#i-layers"/></svg></span><span>解物志<small>OBJECT ATLAS</small></span></a>
+    <nav aria-label="主导航"><span class="nav-active">拆解实验室</span><a href="#recipes">展品图鉴 <span>12</span></a></nav>
+    <button class="text-button" id="open-config"><svg><use href="#i-code"/></svg>导入 / 替换<svg class="arrow-small"><use href="#i-arrow"/></svg></button>
+  </header>
+  <main class="workspace">
+    <section class="story" aria-labelledby="food-name">
+      <div class="eyebrow"><span class="line"></span> A DIFFERENT PERSPECTIVE</div>
+      <p class="chapter"><span id="chapter-label">风味解构</span> <span>/</span> <span id="chapter-number">001</span></p>
+      <h1 id="food-name">柳州螺蛳粉</h1>
+      <p class="english" id="food-english">LIUZHOU RICE NOODLES</p>
+      <h2 id="food-subtitle">一碗有层次的柳州。</h2>
+      <p class="description" id="food-description"></p>
+      <div class="flavor-tags" id="flavor-tags"></div>
+      <p class="origin"><svg><use href="#i-pin"/></svg><span id="food-origin"></span></p>
+      <section id="recipes" class="recipe-library" aria-label="食谱图鉴">
+        <div class="section-kicker"><span id="recipe-library-title">探索另一道风味</span> <span id="recipe-collection-hint">COLLECTION</span></div>
+        <div id="recipe-buttons"></div>
+      </section>
+      <div class="story-note"><span>不止一种展品，也不止一种看法。</span><small>EVERY LAYER TELLS A STORY.</small></div>
+    </section>
+    <section class="scene-shell" aria-label="三维食物展示区">
+      <div class="scene-heading"><span><i></i> LIVE 3D</span><span id="scene-mode">EXPLODED VIEW</span></div>
+      <div class="scene-tools">
+        <button class="icon-button" id="labels-toggle" aria-label="食材标签" aria-pressed="true" title="食材标签"><svg><use href="#i-layers"/></svg></button>
+        <button class="icon-button" id="rotate-toggle" aria-label="自动旋转" aria-pressed="false" title="自动旋转"><svg><use href="#i-rotate"/></svg></button>
+        <button class="icon-button" id="stage-toggle" aria-label="切换展示底座" aria-pressed="true" title="展示底座"><svg><use href="#i-pedestal"/></svg></button>
+        <button class="icon-button" id="animation-toggle" aria-label="播放模型动画" aria-pressed="false" title="播放模型动画" hidden><svg><use href="#i-play"/></svg></button>
+        <button class="icon-button" id="reset" aria-label="重置视角" title="重置视角"><svg><use href="#i-reset"/></svg></button>
+      </div>
+      <div id="stage" tabindex="0" role="application" aria-label="交互式三维展品：拖拽旋转、滚轮缩放；方向键旋转，加减键缩放" aria-busy="true">
+        <div class="loading" id="loading"><span class="loader"></span><span>正在准备这件展品</span></div>
+        <div id="scene-labels"></div>
+      </div>
+      <div class="scene-baseline"><span class="coordinate">Y ↑<br>└ X</span><span><svg><use href="#i-rotate"/></svg>拖动旋转 <b>·</b> 滚轮缩放 <b>·</b> 点击<span id="pick-hint">食材</span></span><span class="view-number">360°</span></div>
+    </section>
+    <aside class="ingredients" id="ingredients-panel" aria-label="食材与详情">
+      <div class="ingredients-heading"><h2 id="composition-title">风味构成</h2><span id="layer-count">08 LAYERS</span></div>
+      <p class="ingredients-hint" id="ingredients-hint">每一层，都是恰到好处。</p>
+      <div class="part-tools">
+        <label class="search-box" for="part-search"><svg><use href="#i-search"/></svg><input id="part-search" type="search" placeholder="搜索部件" autocomplete="off" aria-label="搜索部件" aria-controls="ingredient-list"><span id="part-search-count" aria-live="polite"></span></label>
+      </div>
+      <div id="ingredient-list"></div>
+      <p class="part-empty" id="part-empty" hidden>没有匹配的部件</p>
+      <div class="selection-tip" id="selection-tip"><svg><use href="#i-layers"/></svg><h3 id="selection-title">从一味，到一碗</h3><p id="selection-copy">点击模型或食材名称，<br>发现每一层的风味故事。</p></div>
+      <section class="ingredient-detail" id="detail" hidden aria-live="polite">
+        <div class="detail-kicker"><span id="detail-kicker-label">INGREDIENT NOTES</span><button id="close-detail" class="icon-button" aria-label="关闭详情"><svg><use href="#i-close"/></svg></button></div>
+        <h3 id="detail-name"></h3><span id="detail-taste" class="taste"></span><p id="detail-description"></p>
+        <button id="isolate" class="isolate-button" aria-pressed="false"><svg><use href="#i-eye"/></svg><span>单独查看</span></button>
+        <button id="transform-toggle" class="isolate-button transform-button" aria-pressed="false" aria-label="在画面中拖动部件"><svg><use href="#i-move"/></svg><span>在画面中拖动</span></button>
+        <details class="part-editor" id="part-editor">
+          <summary><span id="editor-title">调整部件</span><span>TRANSFORM</span></summary>
+          <div class="editor-grid">
+            <div class="editor-row"><span>合拢</span><label class="editor-field"><b>X</b><input data-edit="position" data-axis="0" type="number" step="0.1" min="-60" max="60" aria-label="合拢位置 X"></label><label class="editor-field"><b>Y</b><input data-edit="position" data-axis="1" type="number" step="0.1" min="-60" max="60" aria-label="合拢位置 Y"></label><label class="editor-field"><b>Z</b><input data-edit="position" data-axis="2" type="number" step="0.1" min="-60" max="60" aria-label="合拢位置 Z"></label></div>
+            <div class="editor-row"><span>展开</span><label class="editor-field"><b>X</b><input data-edit="exploded" data-axis="0" type="number" step="0.1" min="-60" max="60" aria-label="展开位置 X"></label><label class="editor-field"><b>Y</b><input data-edit="exploded" data-axis="1" type="number" step="0.1" min="-60" max="60" aria-label="展开位置 Y"></label><label class="editor-field"><b>Z</b><input data-edit="exploded" data-axis="2" type="number" step="0.1" min="-60" max="60" aria-label="展开位置 Z"></label></div>
+            <div class="editor-row"><span>缩放</span><label class="editor-field"><b>X</b><input data-edit="scale" data-axis="0" type="number" step="0.05" min="0.02" max="3" aria-label="缩放 X"></label><label class="editor-field"><b>Y</b><input data-edit="scale" data-axis="1" type="number" step="0.05" min="0.02" max="3" aria-label="缩放 Y"></label><label class="editor-field"><b>Z</b><input data-edit="scale" data-axis="2" type="number" step="0.05" min="0.02" max="3" aria-label="缩放 Z"></label></div>
+            <div class="editor-row"><span>旋转°</span><label class="editor-field"><b>X</b><input data-edit="rotation" data-axis="0" type="number" step="1" min="-360" max="360" aria-label="旋转 X 度"></label><label class="editor-field"><b>Y</b><input data-edit="rotation" data-axis="1" type="number" step="1" min="-360" max="360" aria-label="旋转 Y 度"></label><label class="editor-field"><b>Z</b><input data-edit="rotation" data-axis="2" type="number" step="1" min="-360" max="360" aria-label="旋转 Z 度"></label></div>
+          </div>
+          <p class="editor-note">改动即时生效，并随食谱 / 场景包一起导出。</p>
+        </details>
+      </section>
+    </aside>
+  </main>
+  <section class="control-deck" aria-label="拆解控制">
+    <div class="control-intro"><svg><use href="#i-expand"/></svg><span>拆开，发现更多<small>EXPLORE THE LAYERS</small></span></div>
+    <div class="explosion-control">
+      <button id="collapse" class="endpoint" aria-label="合拢食物"><svg><use href="#i-collapse"/></svg><span>合拢</span></button>
+      <div class="slider-wrap"><label for="explosion">拆解程度</label><input type="range" id="explosion" min="0" max="100" value="82" step="1" aria-label="拆解程度"><output id="explosion-output" for="explosion">82%</output></div>
+      <button id="expand" class="endpoint" aria-label="展开食物"><svg><use href="#i-expand"/></svg><span>展开</span></button>
+    </div>
+    <button id="play" class="play-button" aria-label="自动演示" aria-pressed="false"><svg><use href="#i-play"/></svg><span>自动演示</span></button>
+  </section>
+  <footer class="footer"><span>以另一种视角，认识事物的结构。</span><span>INTERACTIVE OBJECT STUDIES <i></i> VOL. 01</span><span>可旋转 · 可拆解 · 可替换</span></footer>
+  <dialog id="config-dialog" aria-labelledby="config-title">
+    <div class="dialog-heading"><div><span class="eyebrow">MAKE IT YOUR OWN</span><h2 id="config-title">你的展品，你的层次。</h2></div><button id="close-config" class="icon-button" aria-label="关闭展品面板"><svg><use href="#i-close"/></svg></button></div>
+    <p class="dialog-description">同一个查看器，装下食物与物件。可以导入一份含分件的 GLB，也可以导入组合好的 JSON 展品配置。</p>
+    <div class="config-steps"><span><b>01</b> 准备展品</span><span><b>02</b> 导入 GLB / JSON</span><span><b>03</b> 拖动拆解</span></div>
+    <div class="config-fields"><div><code>kind / stage</code><span>食物或物件 / 底座</span></div><div><code>layers[].model / color</code><span>部件形状与颜色</span></div><div><code>scale / rotation / finish</code><span>尺寸 · 姿态 · 材质档</span></div><div><code>asset.id / asset.node</code><span>GLB 资产与分件路径</span></div><div><code>position / exploded</code><span>合拢与拆解坐标</span></div></div>
+    <details><summary>查看内置模型与 GLB 导入规则</summary><p class="model-types" id="model-types"></p><p class="config-note">内置展品含食物与物件，全部由上面这些模型与基元按数据组合而成，新增一件展品不需要改代码。GLB 单文件可自动识别顶层分件；也可一次选择多个单件文件，多个文件会按导入顺序作为独立部件排布。几何压缩支持 Draco 与 Meshopt，贴图支持 KTX2 / Basis Universal，解码器已内联在本页并在本机转码；外链资源仍会明确拒绝。其余贴图与缓冲需内嵌在 GLB 中。最多 128 个部件、单个文件与本次会话均 60 MB，展品 JSON 上限 100 KB。场景包会内嵌 GLB，可完整迁移，全部在本机处理、不上传。</p></details>
+    <section class="object-import" id="glb-drop" aria-labelledby="object-import-title">
+      <div><span class="eyebrow">GENERAL OBJECTS · GLB</span><h3 id="object-import-title">导入通用物件与部件</h3></div>
+      <p>适用于机械、数码、家具、模型等任意可分件 GLB，单模型最多 128 个部件，支持 Draco / Meshopt 几何压缩与 KTX2 贴图。导入后可旋转、拆解、显隐与单独查看。</p>
+      <label class="glb-button" for="glb-files" tabindex="0" role="button" id="glb-label"><svg><use href="#i-upload"/></svg>选择 GLB 文件</label>
+      <span class="drop-hint">或把 GLB 文件拖到这块区域</span>
+      <input id="glb-files" type="file" accept=".glb,model/gltf-binary" multiple hidden>
+      <p id="glb-status" role="status"></p><button id="glb-cancel" class="cancel-import" type="button" hidden>取消导入</button><p id="glb-error" role="alert"></p>
+    </section>
+    <section class="local-vault" aria-labelledby="vault-title">
+      <div><span class="eyebrow">LOCAL VAULT</span><h3 id="vault-title">本地展品</h3></div>
+      <p>导入的展品及其部件调整会自动保存在本机浏览器，刷新或下次打开时恢复上次展品；内置食物仍从预设加载。GLB 资产只留在本机，不会上传。</p>
+      <p id="vault-status" role="status">正在检查本地存储…</p>
+      <div id="vault-list" class="vault-list" hidden></div>
+      <button id="clear-storage" class="clear-button" type="button">清空本地存档</button>
+    </section>
+    <section class="performance-panel" aria-labelledby="performance-title">
+      <div><span class="eyebrow">PERFORMANCE</span><h3 id="performance-title">本机帧率基线</h3></div>
+      <p>让当前展品连续渲染约 1.2 秒，记录本机 GPU 的 FPS、draw calls 和三角面；再次测量会与上次结果比较。</p>
+      <p id="perf-status" role="status">尚未测量。</p>
+      <button id="measure-performance" class="clear-button" type="button">测量当前展品</button>
+    </section>
+    <section class="builder-entry" aria-labelledby="builder-entry-title">
+      <div><span class="eyebrow">EXHIBIT BUILDER</span><h3 id="builder-entry-title">新建展品</h3></div>
+      <p>不写代码、不导模型：从模型库里挑基元与食材组件，逐件摆放、一键落稳、一键展开，体检通过后预览并加入图鉴，或导出 JSON 带走。</p>
+      <button id="open-builder" class="clear-button" type="button">打开展品搭建台</button>
+    </section>
+    <p id="import-error" role="alert"></p>
+    <div class="dialog-actions"><button id="export-recipe" class="secondary-button"><svg><use href="#i-download"/></svg><span id="export-label">导出当前食谱</span></button><label class="primary-button" for="recipe-file" tabindex="0" role="button" id="import-label"><svg><use href="#i-upload"/></svg>导入 JSON 食谱 / 场景包</label><input id="recipe-file" type="file" accept=".json,application/json" hidden></div>
+  </dialog>
+  <dialog id="builder-dialog" class="builder-dialog" aria-labelledby="builder-title">
+    <div class="dialog-heading"><div><span class="eyebrow">EXHIBIT BUILDER</span><h2 id="builder-title">展品搭建台</h2></div><button id="builder-close" class="icon-button" aria-label="关闭搭建台"><svg><use href="#i-close"/></svg></button></div>
+    <div class="builder-meta">
+      <label class="meta-field"><span>展品名称</span><input id="builder-name" maxlength="24"></label>
+      <label class="meta-field"><span>类型</span><select id="builder-kind"><option value="object">物件</option><option value="food">食物</option></select></label>
+      <label class="meta-field"><span>强调色</span><input id="builder-accent" type="color"></label>
+    </div>
+    <div class="builder-body">
+      <div class="builder-col"><h4>模型库</h4><div id="builder-palette"></div></div>
+      <div class="builder-col"><h4>部件 <span id="builder-count">0</span></h4><ol id="builder-parts"></ol></div>
+      <div class="builder-col"><h4>选中部件</h4><div id="builder-fields"></div></div>
+    </div>
+    <p id="builder-audit" role="status">体检未运行：加几件部件后点「体检」。</p>
+    <div class="builder-tools">
+      <button data-b="settle" type="button">一键落稳</button><button data-b="fan" type="button">一键展开</button><button data-b="audit" type="button">体检</button><button data-b="undo" type="button">撤销</button><button data-b="redo" type="button">重做</button>
+    </div>
+    <div class="dialog-actions">
+      <button id="builder-export" class="secondary-button" type="button"><svg><use href="#i-download"/></svg>导出 JSON</button>
+      <label class="secondary-button" for="builder-file" tabindex="0" role="button" id="builder-import-label"><svg><use href="#i-upload"/></svg>导入草稿</label>
+      <input id="builder-file" type="file" accept=".json,application/json" hidden>
+      <button id="builder-preview" class="primary-button" type="button"><svg><use href="#i-play"/></svg>预览</button>
+    </div>
+    <p id="builder-error" role="alert"></p>
+  </dialog>
+  <div id="builder-preview-bar" class="preview-bar" hidden>
+    <span id="preview-name">预览中</span>
+    <button data-p="edit" type="button">继续编辑</button>
+    <button data-p="commit" type="button">加入图鉴</button>
+    <button data-p="exit" type="button">退出预览</button>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript>此页面需要启用 JavaScript 来展示可交互三维食物。</noscript>
+  <!-- APP_SCRIPT -->
+</body>
+</html>

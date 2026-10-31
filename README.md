@@ -1,0 +1,40 @@
+# 解物志 · Object Atlas
+
+> 治理规范：[ReSerendipity/.github/governance](https://github.com/ReSerendipity/.github/tree/main/governance)
+>
+> 治理定位：`delivery=service`、`lifecycle=active`、`distribution=none`（私有仓，暂不对外部署；以 `governance/desired-state.json` 为准）。
+
+把食物与日常物件拆成可旋转、可展开的 3D 图鉴，最终构建为单文件 HTML。
+
+## 功能
+
+- **图鉴浏览**：内置展品在「合拢态 / 展开态」间切换，支持旋转、缩放与部件点选。
+- **页内搭建台**：导入 / 替换模型 → 新建展品 → 加件 → 一键落稳 → 一键展开 → 体检 → 预览 → 加入图鉴或导出 JSON。
+- **GLB 接入**：支持 Draco / KTX2 / meshopt 压缩资源与多部件拆分。
+- **本地存档**：图鉴与草稿保存在浏览器本地，不上传。
+
+## 快速开始
+
+```bash
+npm install
+npm test                 # 单元测试（node:test）
+npm run build            # 生成 dist/index.html（构建产物不入库）
+npm start                # 本地预览
+npm run check:layout     # 展品布局探针（硬门禁，0 红灯才算通过）
+npm run test:browser     # 浏览器验收与截图，输出到 output/（不入库）
+```
+
+## 目录
+
+| 路径 | 作用 |
+|---|---|
+| `src/` | 页面、查看器、配方与布局审计规则 |
+| `tests/` | 单元测试、浏览器验收脚本与 GLB 夹具 |
+| `scripts/inspect-exhibit.mjs` | 展品布局探针 CLI |
+| `docs/` | `agent-contract.md`（公开契约）与 `release-governance.md`（发布 / 回滚规范） |
+| `dist/`、`output/` | 构建与验收产物，均不入库 |
+
+## 治理
+
+- 本地 `AGENTS.md`、`local/agents/**`、`.qoder/` 仅本地保留，不入库。
+- 私有仓且无远端部署；首次需要对外分发时，按 `docs/release-governance.md` 先建远端发布链，再改为 tag 驱动。

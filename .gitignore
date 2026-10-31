@@ -1,0 +1,19 @@
+node_modules/
+output/
+dist/
+*.log
+Thumbs.db
+.DS_Store
+
+# §9：本地 agent 工作目录一律 ignore
+.qoder/
+.workbuddy/
+.workbuddy-ai/
+.trae/
+.zcode/
+
+# §13.1：仅本地容器
+/local/
+
+# §7：AGENTS.md 仅本地保留，不入库
+AGENTS.md
