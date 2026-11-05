@@ -1,0 +1,32 @@
+# 最小 CI：install → test → check:layout → build。
+# 与 README「四命令」和 .githooks/pre-push 的本地门禁同一序列；
+# 本地钩子只在装了依赖的机器上生效，本 workflow 是 fresh clone / 任何推送的远端兜底。
+# 私有仓受 Free 计划分钟数约束：单 job、单系统、无矩阵；push 限 main，PR 与手动触发各算一次。
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: install
+        run: npm ci
+      - name: test
+        run: npm test
+      - name: check:layout
+        run: npm run check:layout
+      - name: build
+        run: npm run build
