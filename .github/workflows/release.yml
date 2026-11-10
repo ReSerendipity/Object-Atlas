@@ -1,0 +1,111 @@
+# tag 驱动发布链：push `v*` tag → 构建单文件 dist/index.html → 生成 SHA256SUMS.txt
+# → 建 draft Release 挂资产 → 人工审核后才 published。
+# 口径见 docs/release-governance.md §3–§4；构建方式复用仓内既有 `npm run build`（build.mjs/esbuild），不引新工具。
+# 私有仓受 Free 计划分钟数约束：单 job、单系统、无矩阵，只在 tag 推送时跑一次。
+# 刻意不提供 workflow_dispatch：手动触发没有 tag ref，版本一致性校验无从比较，发布语义也会含糊。
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+# 只为创建 draft Release 与上传资产申请写权限；checkout 读仓用同一个 token 即可。
+permissions:
+  contents: write
+
+jobs:
+  draft-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      # 版本一致性：tag `v<X.Y.Z>` 去前缀后必须等于 package.json 的 version（唯一权威版本位，§1）。
+      # 不一致直接 fail：不做「以 tag 为准」的自动改写，也不移动已推的 tag（移动 ref 需所有者单独授权，§5）。
+      - name: 版本一致性校验（tag ↔ package.json）
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version=$(node -p "JSON.parse(require('node:fs').readFileSync('package.json','utf8')).version")
+          tag_version="${TAG#v}"
+          if [ -z "$version" ]; then
+            echo "::error::读不到 package.json 的 version"
+            exit 1
+          fi
+          if [ "$tag_version" != "$version" ]; then
+            echo "::error::版本不一致：tag '$TAG'（去 v 前缀为 '$tag_version'）≠ package.json version '$version'"
+            echo "修法：把 package.json 的 version 改成与 tag 一致后重新打 tag；不要改写或移动已推送的 tag。"
+            exit 1
+          fi
+          echo "版本一致：tag $TAG ↔ package.json $version"
+
+      - name: install
+        run: npm ci
+
+      - name: build
+        run: npm run build
+
+      # 资产自校验：先确认产物非空，再写完 SHA256SUMS.txt 立即用 `sha256sum -c` 反查一遍，
+      # 避免把「命令 rc=0 但文件没生成」的假绿带进 Release。
+      - name: 生成 SHA256SUMS.txt 并自校验
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/index.html || { echo "::error::dist/index.html 缺失或为空，构建未产出单文件"; exit 1; }
+          (
+            cd dist
+            sha256sum index.html | tee ../SHA256SUMS.txt
+            sha256sum -c ../SHA256SUMS.txt
+          )
+          echo "产物 $(stat -c%s dist/index.html) 字节 · $(cat SHA256SUMS.txt)"
+
+      # 建 Release 只用官方 actions + runner 预装的 gh CLI，不引第三方 action、不写密钥（token 用 github.token）。
+      - name: 创建 draft Release 并上传资产
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::tag $TAG 已有 Release（含 draft）：本 workflow 不覆盖、不覆盖式重传；先人工处置后再重跑"
+            exit 1
+          fi
+          version=$(node -p "JSON.parse(require('node:fs').readFileSync('package.json','utf8')).version")
+          notes="$RUNNER_TEMP/release-notes.md"
+          cat > "$notes" <<EOF
+          ## ${TAG}（draft）
+
+          - 版本：${version}（\`package.json\`，与 tag 一致，workflow 已校验）
+          - 构建：\`npm run build\`（仓内 build.mjs / esbuild，产出单文件）
+          - commit：\`${GITHUB_SHA}\`
+          - 资产：\`index.html\`（单文件页面）、\`SHA256SUMS.txt\`（对 \`index.html\` 的 sha256，可 \`sha256sum -c\` 复核）
+
+          > 本 Release 由 tag 推送自动创建为 **draft**。人工审阅资产与说明后，才在 GitHub 上改为 published（docs/release-governance.md §3）。
+          > CHANGELOG 的 \`[Unreleased]\` 应在发版前改成 \`[${version}] - YYYY-MM-DD\`（§2 / §7）。
+          EOF
+          gh release create "$TAG" \
+            --draft \
+            --title "$TAG" \
+            --notes-file "$notes" \
+            dist/index.html SHA256SUMS.txt
+
+      # 终态核验：不看 gh 的 rc，直接查远端状态——必须仍是 draft，且两个资产都在。
+      - name: 核验 Release 为 draft 且资产齐全
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          is_draft=$(gh release view "$TAG" --json isDraft --jq '.isDraft')
+          [ "$is_draft" = "true" ] || { echo "::error::Release $TAG 不是 draft（isDraft=$is_draft），不符合 §3 人工审核前置"; exit 1; }
+          assets=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          echo "$assets" | grep -qx 'index.html' || { echo "::error::Release 缺少资产 index.html"; exit 1; }
+          echo "$assets" | grep -qx 'SHA256SUMS.txt' || { echo "::error::Release 缺少资产 SHA256SUMS.txt"; exit 1; }
+          echo "draft Release $TAG 就绪，资产：$(echo "$assets" | tr '\n' ' ')"
