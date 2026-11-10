@@ -13,16 +13,16 @@
 应用层：src/ (12)
 工具层：scripts/ (2)
 测试层：tests/ (24)
-支撑层：docs/ (2)、.github/ (2)
+支撑层：docs/ (2)、.github/ (3)
 其他层：.githooks/ (1)
-根级层：根级文件 (11)
+根级层：根级文件 (12)
 ```
 
 | 组件 | 目录 | 文件数 | 代表文件 |
 |---|---|---|---|
 | `tests` | `tests/` | 24 | `tests/assets.test.js`, `tests/audit.test.js`, `tests/browser.mjs` |
 | `src` | `src/` | 12 | `src/assets.js`, `src/audit.js`, `src/builder.js` |
-| 根级文件 | `/` | 11 | `.editorconfig`, `.gitattributes`, `.gitignore` |
+| 根级文件 | `/` | 12 | `.editorconfig`, `.gitattributes`, `.gitignore` |
 | `docs` | `docs/` | 2 | `docs/agent-contract.md`, `docs/release-governance.md` |
 | `.githooks` | `.githooks/` | 1 | `.githooks/pre-push` |
 | `scripts` | `scripts/` | 2 | `scripts/inspect-exhibit.mjs`, `scripts/setup-hooks.mjs` |
