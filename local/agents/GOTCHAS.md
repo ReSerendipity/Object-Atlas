@@ -1,0 +1,12 @@
+# GOTCHAS（坑点台账）
+
+> 本文件由自进化协议维护：每次踩坑 / 修 bug 后追加到表尾，不删不改历史行。
+> 路径优先 `local/agents/GOTCHAS.md`；存量 `docs/agents/GOTCHAS.md` 视为历史分片。
+> 不得写密钥 / token / 口令 / 连接串；限制级内容只写指路，不摘正文。
+
+| # | 坑点标题 | 触发场景 | 现象/报错 | 正确做法 | 首次发现日期 |
+|---|---|---|---|---|---|
+| 1 | 示例：把「探测不到」写成「缺失即故障」 | 干净检出 / CI 里读本地文件 | 报「文件缺失」，实际是设计上不入库 | 先查 `.gitignore` 与 `git ls-files`，再判定 | YYYY-MM-DD |
+| 2 | npm 吞掉钩子的 stdin，pre-push 保护分支静默失效 | pre-push 钩子先跑 `npm test` 再 `while read` 读 git 的推送清单；模拟测试用 `< file` 重定向 stdin | 钩子退出码 0，「禁止删除 main / 非快进」分支从未执行：npm 运行子进程时把 stdin 读到 EOF，后续 `read` 只拿到空 | 钩子开头先 `PUSH_INPUT=$(cat)` 一次性缓冲 stdin，main 保护先行，再跑门禁；四条路径（删除/非快进/正常/空输入）逐一用 `< file` 模拟验证退出码 | 2026-11-06 |
+| 3 | 给 tag 驱动的发布链加 `workflow_dispatch` 会让版本校验失去参照 | 设计 `.github/workflows/release.yml`（WO-DOC-S01） | 手动触发没有 tag ref，「tag ↔ package.json 版本一致」这条闸无从比较；一旦放行就会产出与 tag 不对应的 draft Release | 发布链只挂 `push: tags: [v*]`，刻意不提供 workflow_dispatch；版本不一致直接 fail，不做「以 tag 为准」的自动改写、也不移动已推 tag（移动 ref 需所有者单独授权）；创建 draft Release 需 `permissions: contents: write` | 2026-11-10 |
+| 4 | 台账被父目录级 ignore 挡住，`!` 反包含写了不生效 | 本仓 `.gitignore` 原为 `/local/`，按 ledger-gate 要求往台账补行后执行 `git add` | `git check-ignore -v` 仍命中 `/local/`，`git add -n` 报 paths are ignored；台账长期只存在于本机，远端无该文件 | 按 ADR-0019 改四段式：`/local/*` → `!/local/agents/` → `/local/agents/*` → `!/local/agents/GOTCHAS.md` → `!/local/agents/REVISION_LOG.md`；验收以 `git add -n` 成功为准，且同目录 `.ledger-baseline.json` 等内部件必须仍被忽略 | 2026-11-12 |
