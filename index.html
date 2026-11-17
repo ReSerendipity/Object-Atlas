@@ -49,6 +49,10 @@
         <div class="section-kicker"><span id="recipe-library-title">探索另一道风味</span> <span id="recipe-collection-hint">COLLECTION</span></div>
         <div id="recipe-buttons"></div>
       </section>
+      <div class="stage-hint" id="stage-hint">
+        <button type="button" class="stage-hint-jump" id="jump-stage"><svg><use href="#i-arrow"/></svg><span>向下滚动查看 3D 展台</span></button>
+        <button type="button" class="stage-hint-builder" id="jump-builder" title="打开展品搭建台">搭建台</button>
+      </div>
       <div class="story-note"><span>不止一种展品，也不止一种看法。</span><small>EVERY LAYER TELLS A STORY.</small></div>
     </section>
     <section class="scene-shell" aria-label="三维食物展示区">
@@ -102,7 +106,7 @@
     </div>
     <button id="play" class="play-button" aria-label="自动演示" aria-pressed="false"><svg><use href="#i-play"/></svg><span>自动演示</span></button>
   </section>
-  <footer class="footer"><span>以另一种视角，认识事物的结构。</span><span>INTERACTIVE OBJECT STUDIES <i></i> VOL. 01</span><span>可旋转 · 可拆解 · 可替换</span><span style="display:block;flex-basis:100%;margin-top:6px;font-size:12px;opacity:.72"><a href="https://github.com/ReSerendipity" target="_blank" rel="noopener">GitHub</a> · <a href="https://modelscope.cn/profile/ReSerendipity" target="_blank" rel="noopener">魔搭 ModelScope</a> · <a href="https://www.zhihu.com/people/6-50-73-59-83" target="_blank" rel="noopener">知乎</a> · <a href="https://space.bilibili.com/499527473" target="_blank" rel="noopener">B站</a> · <a href="https://www.xiaohongshu.com/user/profile/6a606c140000000010000801" target="_blank" rel="noopener">小红书</a> · <a href="https://www.kuaishou.com/profile/3x2sk6hj48i2mhs" target="_blank" rel="noopener">快手</a> · <a href="https://www.douyin.com/user/MS4wLjABAAAAcEdOoxVlfk3Ulx_usqR-3PHW4xxp6wYzRmsuRI_-fHBigPETTKLsv4fknIpFq6sP" target="_blank" rel="noopener">抖音</a></span></footer>
+  <footer class="footer"><span>以另一种视角，认识事物的结构。</span><span>INTERACTIVE OBJECT STUDIES <i></i> VOL. 01</span><span>可旋转 · 可拆解 · 可替换</span><span style="display:block;flex-basis:100%;margin-top:6px;font-size:12px;opacity:.72"><a href="#" id="open-credits">素材与许可</a> · <a href="https://github.com/ReSerendipity" target="_blank" rel="noopener">GitHub</a> · <a href="https://modelscope.cn/profile/ReSerendipity" target="_blank" rel="noopener">魔搭 ModelScope</a> · <a href="https://www.zhihu.com/people/6-50-73-59-83" target="_blank" rel="noopener">知乎</a> · <a href="https://space.bilibili.com/499527473" target="_blank" rel="noopener">B站</a> · <a href="https://www.xiaohongshu.com/user/profile/6a606c140000000010000801" target="_blank" rel="noopener">小红书</a> · <a href="https://www.kuaishou.com/profile/3x2sk6hj48i2mhs" target="_blank" rel="noopener">快手</a> · <a href="https://www.douyin.com/user/MS4wLjABAAAAcEdOoxVlfk3Ulx_usqR-3PHW4xxp6wYzRmsuRI_-fHBigPETTKLsv4fknIpFq6sP" target="_blank" rel="noopener">抖音</a></span></footer>
   <dialog id="config-dialog" aria-labelledby="config-title">
     <div class="dialog-heading"><div><span class="eyebrow">MAKE IT YOUR OWN</span><h2 id="config-title">你的展品，你的层次。</h2></div><button id="close-config" class="icon-button" aria-label="关闭展品面板"><svg><use href="#i-close"/></svg></button></div>
     <p class="dialog-description">同一个查看器，装下食物与物件。可以导入一份含分件的 GLB，也可以导入组合好的 JSON 展品配置。</p>
@@ -137,6 +141,7 @@
     </section>
     <p id="import-error" role="alert"></p>
     <div class="dialog-actions"><button id="export-recipe" class="secondary-button"><svg><use href="#i-download"/></svg><span id="export-label">导出当前食谱</span></button><label class="primary-button" for="recipe-file" tabindex="0" role="button" id="import-label"><svg><use href="#i-upload"/></svg>导入 JSON 食谱 / 场景包</label><input id="recipe-file" type="file" accept=".json,application/json" hidden></div>
+    <p id="export-error" role="alert"></p>
   </dialog>
   <dialog id="builder-dialog" class="builder-dialog" aria-labelledby="builder-title">
     <div class="dialog-heading"><div><span class="eyebrow">EXHIBIT BUILDER</span><h2 id="builder-title">展品搭建台</h2></div><button id="builder-close" class="icon-button" aria-label="关闭搭建台"><svg><use href="#i-close"/></svg></button></div>
@@ -168,6 +173,19 @@
     <button data-p="commit" type="button">加入图鉴</button>
     <button data-p="exit" type="button">退出预览</button>
   </div>
+  <dialog id="credits-dialog" aria-labelledby="credits-title">
+    <div class="dialog-heading"><div><span class="eyebrow">CREDITS &amp; LICENSES</span><h2 id="credits-title">素材与许可</h2></div><button id="close-credits" class="icon-button" aria-label="关闭素材与许可"><svg><use href="#i-close"/></svg></button></div>
+    <p class="dialog-description">本作品的代码、展品数据、图标与文案以 MIT 许可发布（见仓库根目录 LICENSE）。下列第三方组件与字体按其各自许可使用，未随本作品重新许可。</p>
+    <div class="credits-list">
+      <p class="credits-row"><span>本作品（代码 / 展品数据 / 图标 / 文案）</span><b>MIT</b><span>Copyright © 2026 ReSerendipity</span></p>
+      <p class="credits-row"><span>Three.js 与 examples 组件（GLTFLoader / DRACOLoader / KTX2Loader / MeshoptDecoder / SkeletonUtils）</span><b>MIT</b><a href="https://github.com/mrdoob/three.js" target="_blank" rel="noopener">github.com/mrdoob/three.js</a></p>
+      <p class="credits-row"><span>Google Draco 解码器（draco_decoder.js，构建时内联）</span><b>Apache-2.0</b><a href="https://github.com/google/draco" target="_blank" rel="noopener">github.com/google/draco</a></p>
+      <p class="credits-row"><span>Basis Universal transcoder（basis_transcoder.js / .wasm，构建时内联）</span><b>Apache-2.0</b><a href="https://github.com/BinomialLLC/basis_universal" target="_blank" rel="noopener">github.com/BinomialLLC/basis_universal</a></p>
+      <p class="credits-row"><span>esbuild（构建工具）</span><b>MIT</b><a href="https://esbuild.github.io" target="_blank" rel="noopener">esbuild.github.io</a></p>
+      <p class="credits-row"><span>字体：系统字体栈（Noto Serif SC / Songti SC / STSong / SimSun / Segoe UI / Microsoft YaHei），无网络字体下载</span><b>SIL OFL 1.1 等</b><span>Noto Serif SC 由 Google 以 SIL OFL 1.1 发布；其余为系统预装字体，遵循其各自许可</span></p>
+      <p class="credits-row"><span>3D 模型 / 贴图 / 音频</span><b>无第三方素材</b><span>全部几何体为 Three.js 程序化生成的原创内容，无外部模型、贴图或音频文件</span></p>
+    </div>
+  </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <noscript>此页面需要启用 JavaScript 来展示可交互三维食物。</noscript>
   <!-- APP_SCRIPT -->

@@ -440,7 +440,7 @@ $('#transform-toggle').addEventListener('click', () => { if (!state.selectedId) 
 $('#isolate').addEventListener('click', () => { isolated = !isolated; if (isolated) state.hidden.delete(state.selectedId); syncVisibility(); renderIngredients(); $('#isolate').setAttribute('aria-pressed', String(isolated)); $('#isolate span').textContent = isolated ? '显示全部' : '单独查看'; });
 $('#open-config').addEventListener('click', () => {
   viewer.stopDemo(); renderVaultList(); renderPerformanceStatus();
-  $('#import-error').textContent = ''; $('#glb-error').textContent = ''; $('#glb-status').textContent = '';
+  $('#import-error').textContent = ''; $('#export-error').textContent = ''; $('#glb-error').textContent = ''; $('#glb-status').textContent = '';
   if (typeof clearArmed !== 'undefined') {
     clearTimeout(clearTimer); clearArmed = false;
     const clearButton = $('#clear-storage'); clearButton.classList.remove('armed'); clearButton.textContent = '清空本地存档';
@@ -448,17 +448,29 @@ $('#open-config').addEventListener('click', () => {
   $('#config-dialog').showModal();
 });
 $('#close-config').addEventListener('click', () => $('#config-dialog').close());
+$('#open-credits').addEventListener('click', event => { event.preventDefault(); $('#credits-dialog').showModal(); });
+$('#close-credits').addEventListener('click', () => $('#credits-dialog').close());
 $('#model-types').textContent = `食材模型 ${INGREDIENT_MODELS.join(' / ')} ｜ 通用基元 ${PRIMITIVE_MODELS.join(' / ')}`;
 
 $('#export-recipe').addEventListener('click', () => {
+  const exportError = text => { const element = $('#export-error'); if (element) element.textContent = text || ''; };
+  exportError('');
   try {
     if (state.recipe.kind === 'object') {
-      const bundle = createAtlasBundle(state.recipe, assetLibrary.getAssetsFor(state.recipe));
-      download(JSON.stringify(bundle), `${state.recipe.id}.object-atlas.json`); toast('场景包已导出，包含展品配置与 GLB 资产');
+      const assets = assetLibrary.getAssetsFor(state.recipe);
+      const bundle = createAtlasBundle(state.recipe, assets);
+      const fileName = `${state.recipe.id}.object-atlas.json`;
+      download(JSON.stringify(bundle), fileName);
+      // Close the modal so the success toast is not hidden behind the dialog backdrop.
+      $('#config-dialog').close();
+      toast(assets.length ? `场景包已导出：${fileName}（含 ${assets.length} 个 GLB 资产）` : `场景包已导出：${fileName}（纯基元展品，无需 GLB）`);
     } else {
-      download(JSON.stringify(state.recipe, null, 2), `${state.recipe.id}.json`); toast('食谱已导出，可编辑后重新导入');
+      const fileName = `${state.recipe.id}.json`;
+      download(JSON.stringify(state.recipe, null, 2), fileName);
+      $('#config-dialog').close();
+      toast(`食谱已导出：${fileName}，可编辑后重新导入`);
     }
-  } catch (error) { $('#import-error').textContent = error.message; }
+  } catch (error) { exportError(error.message); toast(`导出失败：${error.message}`); }
 });
 
 $('#import-label').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); $('#recipe-file').click(); } });
@@ -474,7 +486,7 @@ $('#recipe-file').addEventListener('change', async event => {
       const bundle = parseAtlasBundle(parsed);
       const source = validateRecipe(bundle.recipe);
       if (source.kind !== 'object') throw new Error('场景包中的展品必须是 object 类型');
-      const mapping = await assetLibrary.registerBundleAssets(bundle.assets);
+      const mapping = bundle.assets.length ? await assetLibrary.registerBundleAssets(bundle.assets) : new Map();
       const rewritten = { ...source, layers: source.layers.map(layer => layer.model === 'glb' ? { ...layer, asset: { ...layer.asset, id: mapping.get(layer.asset.id) } } : layer) };
       if (rewritten.layers.some(layer => layer.model === 'glb' && !layer.asset.id)) throw new Error('场景包缺少某个部件的 GLB 资产');
       applyRecipe(rewritten);
@@ -864,5 +876,33 @@ $('#builder-dialog').addEventListener('keydown', event => {
   const button = $(event.shiftKey ? '[data-b="redo"]' : '[data-b="undo"]');
   if (!button.disabled) button.click();
 });
+
+/* 09 · D3 入口发现性：移动端首屏提示「下面有 3D 展台 / 哪里能搭建」。
+ * 只做提示与跳转，不碰 3D 场景、卡片数据与导入导出逻辑；滚到画布即淡出。 */
+{
+  const hint = $('#stage-hint');
+  if (hint) {
+    const shell = $('#stage')?.closest('.scene-shell');
+    const jump = $('#jump-stage');
+    const builderButton = $('#jump-builder');
+    const dismiss = () => {
+      if (hint.classList.contains('is-dismissed')) return;
+      hint.classList.add('is-dismissed');
+      hint.setAttribute('aria-hidden', 'true');
+    };
+    const check = () => {
+      if (!shell) return;
+      if (shell.getBoundingClientRect().top < window.innerHeight * 0.72) dismiss();
+    };
+    jump?.addEventListener('click', () => {
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      shell?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    });
+    builderButton?.addEventListener('click', () => { $('#open-builder').click(); });
+    window.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    check();
+  }
+}
 
 restoreLocalVault();

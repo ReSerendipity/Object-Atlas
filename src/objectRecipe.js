@@ -112,7 +112,10 @@ const base64ToBytes = text => {
 
 export function createAtlasBundle(recipe, assets) {
   if (!recipe || recipe.kind !== 'object') throw new Error('只有通用物件支持场景包');
-  if (!Array.isArray(assets) || !assets.length) throw new Error('场景包缺少 3D 资产');
+  if (!Array.isArray(assets)) throw new Error('场景包缺少 3D 资产');
+  const glbLayers = Array.isArray(recipe.layers) ? recipe.layers.filter(layer => layer && layer.model === 'glb') : [];
+  if (!assets.length && glbLayers.length) throw new Error('场景包缺少 3D 资产');
+  if (assets.length > MAX_ASSETS) throw new Error(`场景包资产数量不能超过 ${MAX_ASSETS} 个`);
   const packed = assets.map(asset => {
     if (!asset || !assetIdPattern.test(asset.id || '')) throw new Error('场景包的资产标识无效');
     if (!(asset.buffer instanceof Uint8Array) || !asset.buffer.length) throw new Error('场景包的资产数据为空');
@@ -125,7 +128,12 @@ export function parseAtlasBundle(value) {
   if (!value || typeof value !== 'object' || value.format !== 'object-atlas') throw new Error('这不是有效的物件场景包');
   if (value.version !== 1) throw new Error('不支持的场景包版本');
   if (!value.recipe || typeof value.recipe !== 'object') throw new Error('场景包缺少展品配置');
-  if (!Array.isArray(value.assets) || !value.assets.length || value.assets.length > MAX_ASSETS) throw new Error(`场景包资产数量必须在 1–${MAX_ASSETS} 之间`);
+  if (!Array.isArray(value.assets)) throw new Error('场景包缺少 3D 资产');
+  if (value.assets.length > MAX_ASSETS) throw new Error(`场景包资产数量不能超过 ${MAX_ASSETS} 个`);
+  // 纯基元场景包允许 assets 为空，但展品配置必须完整且不含 GLB 部件。
+  const layers = Array.isArray(value.recipe.layers) ? value.recipe.layers : null;
+  if (!layers || !layers.length) throw new Error('场景包缺少展品配置');
+  if (!value.assets.length && layers.some(layer => layer && layer.model === 'glb')) throw new Error('场景包缺少 GLB 资产');
   const assets = value.assets.map((asset, index) => {
     if (!asset || !assetIdPattern.test(asset.id || '')) throw new Error(`第 ${index + 1} 个资产标识无效`);
     if (asset.mime !== 'model/gltf-binary') throw new Error('场景包只支持 GLB 资产');
