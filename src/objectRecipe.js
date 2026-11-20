@@ -1,7 +1,7 @@
 import { MAX_PARTS, MAX_POSITION } from './limits.js';
+import { packLayout } from './packedLayout.js';
 
 const MAX_ASSETS = 12;
-const GOLDEN = Math.PI * 2 * 0.381966;
 const assetIdPattern = /^[a-zA-Z0-9_-]{1,48}$/;
 const nodePattern = /^(?:\*|(0|[1-9]\d*)(\/(0|[1-9]\d*))*)$/;
 
@@ -57,16 +57,14 @@ export function buildObjectRecipe({ id, fileName, files = [], parts }) {
     }
   }
 
+  // 展开态：按每件投影包围盒做 2D 装箱，互不重叠；不再沿质心径向推开
+  // （同轴部件会沿同一条射线叠在一起，而 audit 对 GLB 部件跳过测量）。
+  const packed = packLayout(normalized, { aspect: 1.5 });
+  const lift = 1.2 + packed.height / 2;
   const layers = normalized.map((part, index) => {
     const position = kitMode ? kitPositions[index] : recentered[index];
-    let direction = [position[0], position[1], position[2]];
-    if (Math.hypot(...direction) < 0.12) {
-      const angle = index * GOLDEN;
-      direction = [Math.cos(angle) * 0.78, ((index % 3) - 1) * 0.35 + 0.15, Math.sin(angle) * 0.78];
-    }
-    const length = Math.hypot(...direction) || 1;
-    const distance = 1.35 + Math.min(0.9, Math.max(...part.size) * 0.3);
-    const exploded = position.map((value, axis) => clampNumber(value + direction[axis] / length * distance, MAX_POSITION));
+    const cell = packed.cells[index] ?? { x: 0, y: 0 };
+    const exploded = [clampNumber(cell.x, MAX_POSITION), clampNumber(cell.y + lift, MAX_POSITION), 0];
     return {
       id: `part-${String(index + 1).padStart(2, '0')}`,
       name: part.name,

@@ -31,14 +31,24 @@ test('uses the supplied file title and keeps layer names distinct', () => {
   assert.deepEqual(recipe.layers.map(layer => layer.name), ['body', 'body']);
 });
 
-test('moves every part away from the center when exploded', () => {
-  const recipe = buildObjectRecipe(meta([part(0), part(1), part(2)]));
-  recipe.layers.forEach(layer => {
-    const travel = layer.exploded.map((value, axis) => value - layer.position[axis]);
-    assert.ok(Math.hypot(...travel) > 0.8, `${layer.id} must separate`);
-    assert.ok(layer.exploded.every(value => Number.isFinite(value) && Math.abs(value) <= 12));
-  });
-  assert.ok(recipe.layers[2].exploded[1] > recipe.layers[0].exploded[1]);
+test('lays every part into its own exploded cell without overlap', () => {
+  const parts = [part(0), part(1), part(2)];
+  const recipe = buildObjectRecipe(meta(parts));
+  const boxes = recipe.layers.map((layer, index) => ({
+    left: layer.exploded[0] - parts[index].size[0] / 2,
+    right: layer.exploded[0] + parts[index].size[0] / 2,
+    bottom: layer.exploded[1] - parts[index].size[1] / 2,
+    top: layer.exploded[1] + parts[index].size[1] / 2,
+  }));
+  for (let i = 0; i < boxes.length; i++) {
+    assert.ok(recipe.layers[i].exploded.every(value => Number.isFinite(value) && Math.abs(value) <= MAX_POSITION), `${recipe.layers[i].id} outside ${MAX_POSITION}`);
+    for (let j = i + 1; j < boxes.length; j++) {
+      const overlapX = Math.min(boxes[i].right, boxes[j].right) - Math.max(boxes[i].left, boxes[j].left);
+      const overlapY = Math.min(boxes[i].top, boxes[j].top) - Math.max(boxes[i].bottom, boxes[j].bottom);
+      assert.ok(overlapX <= 0 || overlapY <= 0, `${recipe.layers[i].id} overlaps ${recipe.layers[j].id}`);
+    }
+  }
+  assert.equal(new Set(recipe.layers.map(layer => layer.exploded.join(','))).size, 3);
 });
 
 test('fans out coincident parts and keeps a non-overlapping kit in the assembled state', () => {

@@ -10,6 +10,12 @@
 - 布局探针迁入 `scripts/inspect-exhibit.mjs`，可在 fresh clone 中运行。
 - 最小 CI：`.github/workflows/ci.yml`（install→test→check:layout→build；push main / PR / 手动触发）。
 - pre-push 钩子接入质量门禁（`npm test` + `npm run check:layout`）；`npm install` 经 `scripts/setup-hooks.mjs` 条件接线 `core.hooksPath=.githooks`，fresh clone 自动生效。
+- `src/packedLayout.js`：把每件展品的投影包围盒当卡片做逐行装箱（高度降序 + id 稳定排序、固定留白、目标行宽随视口宽高比缩放），返回以原点为中心的格子；附 `tests/packedLayout.test.js`（不重叠、确定性、128 件上限、窄视口更高）。
+
+### Changed
+
+- 导入 GLB 的展开态由“沿质心径向推开”改为“2D 装箱格 + 统一抬升”：同轴部件不再叠在一条射线上，128 件也能逐件落格；`tests/objectRecipe.test.js` 的旧断言改为校验格子互不重叠。
+
 
 ### Fixed
 
