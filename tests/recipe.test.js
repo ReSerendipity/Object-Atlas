@@ -6,7 +6,7 @@ import { MAX_PARTS, MAX_POSITION } from '../src/limits.js';
 const source = new URL('../src/recipe.js', import.meta.url);
 test('recipe engine is available', () => assert.ok(existsSync(source), 'recipe engine has not been implemented'));
 if (existsSync(source)) {
-  const { validateRecipe, getLayerPosition, createRecipeState } = await import(source);
+  const { validateRecipe, getLayerPosition, createExplosionContext, createRecipeState } = await import(source);
   const fixture = () => ({ id: 'demo', name: '演示食物', english: 'DEMO', subtitle: '试验', description: '可替换组合', accent: '#ee8844', origin: '厨房', tags: ['柔软'], layers: [{ id: 'one', name: '面包', model: 'bunTop', color: '#f2a140', description: '烤面包', amount: '1 片', taste: '松软', position: [0, 1, 0], exploded: [0, 5, 0], scale: [1, 1, 1], rotation: [0, 0, 0] }] });
   test('accepts a new food without a fixed recipe ID', () => assert.equal(validateRecipe(fixture()).id, 'demo'));
   test('rejects unknown model before rendering', () => { const r = fixture(); r.layers[0].model = '__proto__'; assert.throws(() => validateRecipe(r), /model|模型/); });
@@ -21,7 +21,32 @@ if (existsSync(source)) {
   test('rejects CSS injection through imported colors', () => { const r = fixture(); r.accent = 'red;background:url(https://example.invalid)'; assert.throws(() => validateRecipe(r), /颜色|accent/); });
   test('returns normalized clone without executable or extra properties', () => { const r = fixture(); r.html = '<script>alert(1)</script>'; const clean = validateRecipe(r); assert.equal(clean.html, undefined); assert.notEqual(clean.layers, r.layers); });
   test('interpolates positions and clamps both endpoints', () => { const layer = fixture().layers[0]; assert.deepEqual(getLayerPosition(layer, -1), [0, 1, 0]); assert.deepEqual(getLayerPosition(layer, 0.5), [0, 3, 0]); assert.deepEqual(getLayerPosition(layer, 2), [0, 5, 0]); });
-  test('switching food clears old selection and hidden IDs', () => { const state = createRecipeState(fixture()); state.select('one'); state.toggleVisibility('one'); const next = fixture(); next.id = 'other'; next.layers[0].id = 'two'; state.setRecipe(next); assert.equal(state.selectedId, null); assert.deepEqual([...state.hidden], []); assert.equal(state.recipe.id, 'other'); });
+  test('keeps the linear path when no explosion context is supplied', () => { const layer = fixture().layers[0]; assert.deepEqual(getLayerPosition(layer, 0.45), [0, 2.8, 0]); assert.deepEqual(getLayerPosition(layer, 0.45, null), [0, 2.8, 0]); });
+  test('two-stage explosion spreads groups into a ring, then lands on the cells', () => {
+    const r = fixture();
+    r.layers = [
+      { ...r.layers[0], id: 'a', group: '甲', position: [0, 0, 0], exploded: [10, 0, 0] },
+      { ...r.layers[0], id: 'b', group: '乙', position: [0, 0, 0], exploded: [-10, 0, 0] },
+    ];
+    const ctx = createExplosionContext(r);
+    assert.equal(ctx.centerY, 0);
+    assert.equal(ctx.angles.size, 2);
+    assert.deepEqual(getLayerPosition(r.layers[0], 0, ctx), [0, 0, 0]);
+    assert.ok(Math.abs(getLayerPosition(r.layers[0], 0.45, ctx)[2] - 0.48) < 1e-9);
+    assert.ok(Math.abs(getLayerPosition(r.layers[1], 0.45, ctx)[2] + 0.48) < 1e-9);
+    assert.ok(Math.abs(getLayerPosition(r.layers[0], 0.45, ctx)[0]) < 1e-9);
+    assert.ok(Math.abs(getLayerPosition(r.layers[1], 0.45, ctx)[0]) < 1e-9);
+    assert.deepEqual(getLayerPosition(r.layers[0], 1, ctx), [10, 0, 0]);
+    assert.deepEqual(getLayerPosition(r.layers[1], 1, ctx), [-10, 0, 0]);
+  });
+  test('falls back to per-layer groups when a recipe has no group labels', () => {
+    const r = fixture(); r.layers.push({ ...r.layers[0], id: 'two', position: [0, 2, 0] });
+    const ctx = createExplosionContext(r);
+    assert.equal(ctx.angles.size, 2);
+    assert.equal(ctx.centerY, 1.5);
+    const first = getLayerPosition(r.layers[0], 0.45, ctx); const second = getLayerPosition(r.layers[1], 0.45, ctx);
+    assert.ok(Math.abs(first[0] - second[0]) > 1e-6 || Math.abs(first[2] - second[2]) > 1e-6);
+  });  test('switching food clears old selection and hidden IDs', () => { const state = createRecipeState(fixture()); state.select('one'); state.toggleVisibility('one'); const next = fixture(); next.id = 'other'; next.layers[0].id = 'two'; state.setRecipe(next); assert.equal(state.selectedId, null); assert.deepEqual([...state.hidden], []); assert.equal(state.recipe.id, 'other'); });
   test('selection and visibility reject unknown layer IDs', () => { const state = createRecipeState(fixture()); assert.throws(() => state.select('absent')); assert.throws(() => state.toggleVisibility('absent')); });
   test('visibility toggles independently for two ingredients', () => { const r = fixture(); r.layers.push({ ...r.layers[0], id: 'two' }); const state = createRecipeState(r); state.toggleVisibility('one'); state.toggleVisibility('two'); state.toggleVisibility('one'); assert.deepEqual([...state.hidden], ['two']); });
 

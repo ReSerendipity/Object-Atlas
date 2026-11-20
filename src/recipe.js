@@ -69,9 +69,39 @@ export function validateRecipe(input) {
   };
 }
 
-export function getLayerPosition(layer, progress) {
+const EXPLODE_SPLIT = 0.45;
+const RING_RADIUS = 0.48;
+const RING_LIFT = 0.28;
+const groupKey = layer => layer.group ?? layer.id;
+
+export function createExplosionContext(recipe) {
+  const layers = recipe?.layers ?? [];
+  if (!layers.length) return null;
+  const groups = [];
+  const angles = new Map();
+  layers.forEach(layer => {
+    const key = groupKey(layer);
+    if (!angles.has(key)) { angles.set(key, groups.length); groups.push(key); }
+  });
+  angles.forEach((index, key) => angles.set(key, index / groups.length * Math.PI * 2));
+  const sortedY = layers.map(layer => layer.position[1]).sort((a, b) => a - b);
+  const middle = Math.floor(sortedY.length / 2);
+  const centerY = sortedY.length % 2 ? sortedY[middle] : (sortedY[middle - 1] + sortedY[middle]) / 2;
+  return { angles, centerY };
+}
+
+export function getLayerPosition(layer, progress, ctx = null) {
   const t = Math.max(0, Math.min(1, progress));
-  return layer.position.map((start, i) => start + (layer.exploded[i] - start) * t);
+  if (!ctx) return layer.position.map((start, i) => start + (layer.exploded[i] - start) * t);
+  const angle = ctx.angles.get(groupKey(layer)) ?? 0;
+  const a = Math.min(1, t / EXPLODE_SPLIT);
+  const b = Math.max(0, (t - EXPLODE_SPLIT) / (1 - EXPLODE_SPLIT));
+  const ring = [
+    Math.sin(angle) * RING_RADIUS * a,
+    (layer.position[1] - ctx.centerY) * RING_LIFT * a,
+    Math.cos(angle) * RING_RADIUS * a,
+  ];
+  return layer.position.map((start, i) => start + ring[i] + (layer.exploded[i] - start - ring[i]) * b);
 }
 
 export function createRecipeState(recipe) {

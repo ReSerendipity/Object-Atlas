@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createFoodModel } from './models.js';
-import { getLayerPosition } from './recipe.js';
+import { createExplosionContext, getLayerPosition } from './recipe.js';
 import { MAX_POSITION } from './limits.js';
 
 const disposeObject = root => {
@@ -113,6 +113,7 @@ export class FoodViewer {
     this.isolatedId = null;
     const old = [...this.food.children];
     const next = new THREE.Group();
+    this.explodeCtx = createExplosionContext(recipe);
     try {
       recipe.layers.forEach((layer, index) => {
         let object;
@@ -124,7 +125,7 @@ export class FoodViewer {
         }
         object.name = layer.id; object.userData.layer = layer;
         object.scale.fromArray(layer.scale); object.rotation.set(...layer.rotation);
-        object.position.fromArray(getLayerPosition(layer, 0.82));
+        object.position.fromArray(getLayerPosition(layer, 0.82, this.explodeCtx));
         object.traverse(mesh => { mesh.userData.layerId = layer.id; });
         next.add(object);
       });
