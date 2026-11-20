@@ -397,6 +397,10 @@ try {
       const amount = Math.round(progress * 100); $('#explosion-output').value = `${amount}%`; $('#scene-mode').textContent = amount < 5 ? 'ASSEMBLED VIEW' : 'EXPLODED VIEW';
       if (viewer?.demo) { $('#explosion').value = String(amount); $('#explosion').style.setProperty('--progress', `${amount}%`); }
     },
+    onExplodeMode: pan => {
+      if ($('#gesture-hint')) $('#gesture-hint').textContent = pan ? '拖动平移' : '拖动旋转';
+      $('#stage').setAttribute('aria-label', pan ? '交互式三维展品：拖拽平移、滚轮缩放；方向键旋转，加减键缩放' : '交互式三维展品：拖拽旋转、滚轮缩放；方向键旋转，加减键缩放');
+    },
   });
   assetLibrary.setRenderer(viewer.renderer);
   applyRecipe(collection[0]);

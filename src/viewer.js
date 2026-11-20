@@ -13,12 +13,13 @@ const disposeObject = root => {
 };
 
 export class FoodViewer {
-  constructor(container, { onPick, onProgress, onDemoStop, onTransform, assets }) {
-    this.container = container; this.onPick = onPick; this.onProgress = onProgress; this.onDemoStop = onDemoStop; this.onTransform = onTransform; this.assets = assets;
+  constructor(container, { onPick, onProgress, onDemoStop, onTransform, onExplodeMode, assets }) {
+    this.container = container; this.onPick = onPick; this.onProgress = onProgress; this.onDemoStop = onDemoStop; this.onTransform = onTransform; this.onExplodeMode = onExplodeMode; this.assets = assets;
     this.stageVisible = true; this.gizmoStart = null; this.gizmoEnabled = false; this.suppressPickUntil = 0;
     this.mixers = []; this.animationAvailable = false; this.animationPlaying = false;
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.progress = 0.82; this.target = 0.82; this.dirty = true; this.refit = 0; this.labelsEnabled = true; this.selectedId = null; this.demo = false; this.dragging = false;
+    this.progress = 0.82; this.target = 0.82; this.dirty = true; this.refit = 0; this.labelsEnabled = true; this.selectedId = null; this.demo = false; this.dragging = false; this.explodeMode = false;
+    this.autoRotateEnabled = false; this.autoRotateDelay = 3000; this.lastInteraction = performance.now();
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.05, 1000);
     this.camera.position.set(6, 6, 12);
@@ -55,8 +56,10 @@ export class FoodViewer {
     this.controls.minPolarAngle = Math.PI * 0.18; this.controls.maxPolarAngle = Math.PI * 0.55;
     this.controls.minDistance = 3; this.controls.maxDistance = 500; this.controls.autoRotateSpeed = 0.6;
     this.controls.addEventListener('change', () => { this.dirty = true; });
-    this.controls.addEventListener('start', () => { this.dragging = true; this.refit = 0; this.stopDemo(); });
+    this.controls.addEventListener('start', () => { this.dragging = true; this.refit = 0; this.lastInteraction = performance.now(); this.controls.autoRotate = false; this.stopDemo(); });
     this.controls.addEventListener('end', () => { this.dragging = false; });
+    this.applyExplodeControls();
+    this.container.dataset.autoRotate = 'off';
     this.transformControls = new TransformControls(this.camera, this.renderer.domElement);
     this.transformControls.setMode('translate'); this.transformControls.setSize(0.8);
     this.scene.add(this.transformControls.getHelper());
@@ -83,6 +86,7 @@ export class FoodViewer {
     });
     this.container.dataset.gizmo = 'off';
     this.raycaster = new THREE.Raycaster(); this.pointer = new THREE.Vector2();
+    this._box = new THREE.Box3(); this._corner = new THREE.Vector3(); this.hoverId = null; this.hoverCheck = 0;
     this.renderer.domElement.addEventListener('pointerdown', e => { this.pointerDown = [e.clientX, e.clientY]; });
     this.renderer.domElement.addEventListener('pointerup', e => {
       if (performance.now() < this.suppressPickUntil) return;
@@ -91,7 +95,14 @@ export class FoodViewer {
       this.raycaster.setFromCamera(this.pointer, this.camera);
       const hits = this.raycaster.intersectObjects(this.food.children.filter(c => c.visible), true);
       if (hits.length) this.onPick(hits[0].object.userData.layerId);
+      else { const fallback = this.pickAtScreen(e.clientX, e.clientY, 12); if (fallback) this.onPick(fallback); }
     });
+    this.renderer.domElement.addEventListener('pointermove', e => {
+      if (e.buttons || performance.now() < this.suppressPickUntil) { this.setHover(null); return; }
+      const now = performance.now(); if (now - this.hoverCheck < 80) return; this.hoverCheck = now;
+      this.setHover(this.pickAtScreen(e.clientX, e.clientY, 24));
+    });
+    this.renderer.domElement.addEventListener('pointerleave', () => this.setHover(null));
     container.addEventListener('keydown', e => {
       if (e.target !== container) return;
       const delta = this.camera.position.clone().sub(this.controls.target);
@@ -109,8 +120,9 @@ export class FoodViewer {
     if (this.gizmoEnabled) this.disableGizmo();
     this.mixers.forEach(({ mixer }) => mixer.stopAllAction());
     this.mixers = []; this.animationAvailable = false; this.animationPlaying = false;
-    this.controls.autoRotate = false;
-    this.isolatedId = null;
+    this.controls.autoRotate = false; this.lastInteraction = performance.now();
+    this.container.dataset.autoRotate = this.autoRotateEnabled ? 'waiting' : 'off';
+    this.isolatedId = null; this.setHover(null);
     const old = [...this.food.children];
     const next = new THREE.Group();
     this.explodeCtx = createExplosionContext(recipe);
@@ -144,7 +156,7 @@ export class FoodViewer {
     this.container.dataset.podium = this.podium.visible ? 'visible' : 'hidden';
     this.positionStage();
     this.refit = 0;
-    this.buildLabels(); this.resize(); this.resetCamera(); this.onProgress(this.progress);
+    this.buildLabels(); this.resize(); this.resetCamera(); this.onProgress(this.progress); this.syncExplodeMode();
     this.render();
   }
 
@@ -190,8 +202,40 @@ export class FoodViewer {
   }
 
   setExplosion(value) { this.target = Math.max(0, Math.min(1, value)); this.refit = 90; this.dirty = true; }
+  applyExplodeControls() {
+    if (!this.controls) return;
+    this.controls.enablePan = true;
+    this.controls.enableRotate = !this.explodeMode;
+    if (this.controls.mouseButtons) this.controls.mouseButtons.LEFT = this.explodeMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    if (this.controls.touches) this.controls.touches.ONE = this.explodeMode ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+    this.container.dataset.explodeMode = this.explodeMode ? 'pan' : 'orbit';
+    this.onExplodeMode?.(this.explodeMode);
+  }
+  syncExplodeMode() {
+    const next = this.explodeMode ? this.progress > 0.78 : this.progress >= 0.8;
+    if (next === this.explodeMode) return;
+    this.explodeMode = next; this.applyExplodeControls();
+  }
   setLabels(enabled) { this.labelsEnabled = enabled; this.dirty = true; }
-  setAutoRotate(enabled) { this.controls.autoRotate = enabled; this.dirty = true; }
+  setAutoRotate(enabled) {
+    this.autoRotateEnabled = enabled; this.lastInteraction = performance.now();
+    this.controls.autoRotate = false; this.controls.autoRotateSpeed = 0.6;
+    this.container.dataset.autoRotate = enabled ? 'waiting' : 'off';
+    this.dirty = true;
+  }
+  updateAutoRotate(now = performance.now()) {
+    if (!this.autoRotateEnabled) {
+      if (this.controls.autoRotate) this.controls.autoRotate = false;
+      if (this.container.dataset.autoRotate !== 'off') this.container.dataset.autoRotate = 'off';
+      return;
+    }
+    const idle = now - this.lastInteraction;
+    const active = !this.dragging && idle >= this.autoRotateDelay;
+    const state = active ? 'running' : 'waiting';
+    if (this.container.dataset.autoRotate !== state) this.container.dataset.autoRotate = state;
+    if (this.controls.autoRotate !== active) this.controls.autoRotate = active;
+    if (active) this.controls.autoRotateSpeed = 0.6 * Math.min(1, (idle - this.autoRotateDelay) / 600);
+  }
   setDemo(enabled) { this.demo = enabled; this.demoStarted = performance.now(); this.demoFrom = this.progress; if (enabled) this.setExplosion(0); this.dirty = true; }
   stopDemo() { if (this.demo) { this.demo = false; this.onDemoStop(); } }
 
@@ -210,6 +254,40 @@ export class FoodViewer {
     this.mixers.forEach(({ actions }) => actions.forEach(action => { action.paused = !this.animationPlaying; }));
     this.dirty = true; if (this.recipe) this.render();
     return this.animationPlaying;
+  }
+
+  setHover(id) {
+    if (id === this.hoverId) return;
+    this.hoverId = id; this.container.dataset.hover = id ?? '';
+    const canvas = this.renderer?.domElement;
+    if (canvas) canvas.style.cursor = id ? 'pointer' : '';
+  }
+  screenRect(object, pad = 0) {
+    const box = this._box.setFromObject(object);
+    if (box.isEmpty()) return null;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+      const point = this._corner.set(x, y, z).project(this.camera);
+      const sx = (point.x + 1) / 2 * rect.width; const sy = (1 - point.y) / 2 * rect.height;
+      if (sx < minX) minX = sx; if (sx > maxX) maxX = sx;
+      if (sy < minY) minY = sy; if (sy > maxY) maxY = sy;
+    }
+    if (!Number.isFinite(minX)) return null;
+    return { minX: minX - pad, maxX: maxX + pad, minY: minY - pad, maxY: maxY + pad, width: maxX - minX, height: maxY - minY };
+  }
+  pickAtScreen(clientX, clientY, pad = 0) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const x = clientX - rect.left, y = clientY - rect.top;
+    let best = null, bestArea = Infinity;
+    for (const object of this.food.children) {
+      if (!object.visible) continue;
+      const box = this.screenRect(object, pad);
+      if (!box || x < box.minX || x > box.maxX || y < box.minY || y > box.maxY) continue;
+      const area = box.width * box.height;
+      if (area < bestArea) { bestArea = area; best = object.name; }
+    }
+    return best;
   }
 
   measurePerformance(duration = 1200) {
@@ -320,14 +398,15 @@ export class FoodViewer {
     if (Math.abs(this.progress - this.target) > 0.0001) {
       this.progress = this.reducedMotion ? this.target : THREE.MathUtils.damp(this.progress, this.target, 7, delta);
       if (Math.abs(this.progress - this.target) < 0.001) this.progress = this.target;
-      this.food.children.forEach(object => object.position.fromArray(getLayerPosition(object.userData.layer, this.progress)));
-      this.positionStage(); this.onProgress(this.progress); this.dirty = true;
+      this.food.children.forEach(object => object.position.fromArray(getLayerPosition(object.userData.layer, this.progress, this.explodeCtx)));
+      this.positionStage(); this.onProgress(this.progress); this.syncExplodeMode(); this.dirty = true;
     }
     if (this.animationPlaying && this.mixers.length) {
       this.mixers.forEach(({ mixer }) => mixer.update(delta));
       this.dirty = true;
     }
     if (this.refit > 0 && !this.dragging) { this.fit(this.reducedMotion); this.refit--; this.dirty = true; }
+    this.updateAutoRotate(now);
     this.controls.update(delta);
     if (this.dirty) this.render();
   }
