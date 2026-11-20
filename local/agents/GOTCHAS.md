@@ -14,3 +14,4 @@
 
 | 6 | dataset 状态只在“active 变化”时写，手动置 false 后会卡在旧值 | 开启自动旋转后拖拽画布 | `start` 处理器把 `controls.autoRotate` 置 false，但 `data-auto-rotate` 仍是 running，看起来 3 秒计时没复位 | dataset 以“当前应处的状态字符串”每帧比对写入；`controls.autoRotate` 只当执行开关 | 2026-11-21 |
 | 7 | 轻量 fake 直接调 `load()`，没有真实 renderer / mouseButtons | 新增 hover 与拆解操作模式后跑 `tests/viewer.test.js` | `Cannot read properties of undefined (reading 'domElement')`、`Cannot set properties of undefined (setting 'LEFT')` | 新逻辑对 `renderer.domElement`、`controls.mouseButtons/touches` 判空；fake 只提供最小字段也能跑 | 2026-11-21 |
+| 8 | 只改 `load()` 的初始位置，漏掉 `animate()` 每帧的 `getLayerPosition` 调用 | P0-2 两段式提交后拖到 45% 截图 | 画面仍走线性插值：`load()` 只在 82% 调一次新函数，动画路径没传 `ctx`，终态 100% 又恰好一致，肉眼难发现 | 改 `getLayerPosition` 调用点要同时搜 `load` 与 `animate`；用 45% 中间帧 + 单测确认，不只看 100% 终态 | 2026-11-21 |
