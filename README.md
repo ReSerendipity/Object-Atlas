@@ -24,6 +24,8 @@ npm run check:layout     # 展品布局探针（硬门禁，0 红灯才算通过
 npm run test:browser     # 浏览器验收与截图，输出到 output/（不入库）
 ```
 
+动画调试：运行 `npm start` 后打开 `http://127.0.0.1:4173/?debug=animation`，可查看实时进度、目标、阶段、操作模式与自动旋转状态；配置说明见 [`docs/animation.md`](docs/animation.md)。
+
 ## 目录
 
 | 路径 | 作用 |
@@ -31,10 +33,10 @@ npm run test:browser     # 浏览器验收与截图，输出到 output/（不入
 | `src/` | 页面、查看器、配方与布局审计规则 |
 | `tests/` | 单元测试、浏览器验收脚本与 GLB 夹具 |
 | `scripts/inspect-exhibit.mjs` | 展品布局探针 CLI |
-| `docs/` | `agent-contract.md`（公开契约）与 `release-governance.md`（发布 / 回滚规范） |
+| `docs/` | `animation.md`（动画配置）、`agent-contract.md`（公开契约）与 `release-governance.md`（发布 / 回滚规范） |
 | `dist/`、`output/` | 构建与验收产物，均不入库 |
 
 ## 治理
 
-- 本地 `AGENTS.md`、`local/agents/**`、`.qoder/` 仅本地保留，不入库。
+- 本地 `AGENTS.md`、`.qoder/` 仅本地保留，不入库；`local/agents/GOTCHAS.md` 与 `local/agents/REVISION_LOG.md` 按白名单入库，其余 `local/agents/**` 不入库。
 - 私有仓且无远端部署；首次需要对外分发时，按 `docs/release-governance.md` 先建远端发布链，再改为 tag 驱动。

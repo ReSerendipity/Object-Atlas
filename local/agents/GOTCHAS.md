@@ -15,3 +15,6 @@
 | 6 | dataset 状态只在“active 变化”时写，手动置 false 后会卡在旧值 | 开启自动旋转后拖拽画布 | `start` 处理器把 `controls.autoRotate` 置 false，但 `data-auto-rotate` 仍是 running，看起来 3 秒计时没复位 | dataset 以“当前应处的状态字符串”每帧比对写入；`controls.autoRotate` 只当执行开关 | 2026-11-21 |
 | 7 | 轻量 fake 直接调 `load()`，没有真实 renderer / mouseButtons | 新增 hover 与拆解操作模式后跑 `tests/viewer.test.js` | `Cannot read properties of undefined (reading 'domElement')`、`Cannot set properties of undefined (setting 'LEFT')` | 新逻辑对 `renderer.domElement`、`controls.mouseButtons/touches` 判空；fake 只提供最小字段也能跑 | 2026-11-21 |
 | 8 | 只改 `load()` 的初始位置，漏掉 `animate()` 每帧的 `getLayerPosition` 调用 | P0-2 两段式提交后拖到 45% 截图 | 画面仍走线性插值：`load()` 只在 82% 调一次新函数，动画路径没传 `ctx`，终态 100% 又恰好一致，肉眼难发现 | 改 `getLayerPosition` 调用点要同时搜 `load` 与 `animate`；用 45% 中间帧 + 单测确认，不只看 100% 终态 | 2026-11-21 |
+| 9 | `updateLayer()` 漏传 `explodeCtx`，测试还固化线性坐标 | 在 45% 静止态编辑部件位置 | 部件跳到旧线性路径；45% 实测 `[0.9,0,0]`，两段式应为 `[0,0,0.48]` | 更新配方后重建 ctx，并用当前 progress 重算所有层；viewer 测试直接断言 45% 运行时坐标 | 2026-11-28 |
+| 10 | `load()` 在构建成功前替换 `explodeCtx` | GLB 资产缺失导致加载失败 | 旧模型树保留，但旧场景后续动画使用失败配方的角度和 centerY | 新场景与 ctx 先在局部变量构建，成功后再提交；失败保持旧 ctx/mixer/isolation | 2026-11-28 |
+| 11 | GLB 外链预检只读首个 JSON 且只认数组资源表 | 导入重复 JSON chunk 或数字键对象 buffers 的 GLB | 预检放行，Three 读取最后 JSON 后实际发出外链请求；本机回环复现 `requests=1` | 严格校验唯一 JSON/BIN chunk 与数组形态，URI 仅允许 data，LoadingManager 再做拒绝外链兜底；反例断言 0 请求 | 2026-11-28 |

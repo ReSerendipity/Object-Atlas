@@ -147,7 +147,7 @@ try {
     const { readFile } = await import('node:fs/promises'); const recipe = JSON.parse(await readFile(destination, 'utf8'));
     const noodles = recipe.layers.find(layer => layer.id === 'noodles');
     assert.equal(noodles.position[0], 1.6); assert.equal(noodles.exploded[1], 9);
-    await editing.locator('#close-config').click();
+    assert.equal(await editing.locator('#config-dialog[open]').count(), 0);
     await editing.close();
   });
   await check('imports a 128-component GLB with a usable list and layout', async () => {
@@ -377,6 +377,25 @@ try {
     await multi.close();
   });
   await page.goto(pathToFileURL(path.resolve('dist/index.html')).href);
+  assert.equal(await page.locator('#animation-debug').isHidden(), true);
+  await check('URL debug switch reveals live two-stage animation state', async () => {
+    const debugPage = await browser.newPage({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1 });
+    debugPage.on('pageerror', error => errors.push(error.message));
+    debugPage.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
+    debugPage.on('request', request => { if (/^https?:/.test(request.url())) network.push(request.url()); });
+    await debugPage.goto(`${pathToFileURL(path.resolve('dist/index.html')).href}?debug=animation`);
+    await debugPage.locator('#stage[data-ready="true"]').waitFor({ timeout: 30000 });
+    assert.equal(await debugPage.locator('#animation-debug').isVisible(), true);
+    await debugPage.locator('#explosion').evaluate(element => { element.value = '45'; element.dispatchEvent(new Event('input', { bubbles: true })); });
+    await debugPage.waitForFunction(() => document.querySelector('[data-debug-field="progress"]').textContent === '45.0%');
+    assert.equal(await debugPage.locator('[data-debug-field="target"]').textContent(), '45.0%');
+    assert.equal(await debugPage.locator('[data-debug-field="phase"]').textContent(), 'pack');
+    assert.equal(await debugPage.locator('[data-debug-field="mode"]').textContent(), 'orbit');
+    await debugPage.screenshot({ path: 'output/animation-debug.png' });
+    await debugPage.locator('#close-animation-debug').click();
+    assert.equal(await debugPage.locator('#animation-debug').isHidden(), true);
+    await debugPage.close();
+  });
   await check('offline file opens a real WebGL food scene', async () => {
     await page.locator('#stage[data-ready="true"]').waitFor({ timeout: 30000 });
     assert.equal(await page.locator('h1').textContent(), '柳州螺蛳粉');
@@ -482,6 +501,15 @@ try {
     await page.locator('#stage').focus(); await page.locator('#stage').press('ArrowRight');
     assert.notDeepEqual(await page.locator('canvas').screenshot(), after);
   });
+  await check('switching recipes resets auto-rotation UI and runtime', async () => {
+    await page.getByRole('button', { name: '自动旋转', exact: true }).click();
+    await page.getByRole('button', { name: '切换到柳州螺蛳粉', exact: true }).click();
+    await settle(82);
+    assert.equal(await page.getByRole('button', { name: '自动旋转', exact: true }).getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.locator('#stage').getAttribute('data-auto-rotate'), 'off');
+    await page.waitForTimeout(3200);
+    assert.equal(await page.locator('#stage').getAttribute('data-auto-rotate'), 'off');
+  });
   await check('slider keyboard endpoints and direct model picking work', async () => {
     await page.locator('#explosion').focus(); await page.locator('#explosion').press('Home'); await settle(0);
     await page.getByRole('button', { name: '重置视角', exact: true }).click();
@@ -554,7 +582,7 @@ try {
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: '导出场景包', exact: true }).click();
     const download = await pending; const bundlePath = path.resolve('output/object-scene.object-atlas.json'); await download.saveAs(bundlePath);
-    await page.locator('#close-config').click();
+    assert.equal(await page.locator('#config-dialog[open]').count(), 0);
     const { readFile } = await import('node:fs/promises'); const bundle = JSON.parse(await readFile(bundlePath, 'utf8'));
     assert.equal(bundle.format, 'object-atlas'); assert.equal(bundle.assets.length, 1); assert.ok(bundle.assets[0].data.length > 100);
     const portable = await browser.newPage({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1 });

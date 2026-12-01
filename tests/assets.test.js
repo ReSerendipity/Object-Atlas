@@ -8,6 +8,27 @@ import { MAX_PARTS } from '../src/limits.js';
 
 const fixture = name => readFile(new URL(`./fixtures/${name}`, import.meta.url));
 const fakeFile = (name, bytes) => ({ name, size: bytes.length, type: 'model/gltf-binary', arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) });
+const buildGlb = documents => {
+  const chunks = documents.map(document => {
+    const raw = Buffer.from(JSON.stringify(document));
+    const json = Buffer.alloc(Math.ceil(raw.length / 4) * 4);
+    raw.copy(json); json.fill(0x20, raw.length);
+    const chunk = Buffer.alloc(8 + json.length);
+    chunk.writeUInt32LE(json.length, 0); chunk.writeUInt32LE(0x4e4f534a, 4); json.copy(chunk, 8);
+    return chunk;
+  });
+  const glb = Buffer.alloc(12 + chunks.reduce((total, chunk) => total + chunk.length, 0));
+  glb.writeUInt32LE(0x46546c67, 0); glb.writeUInt32LE(2, 4); glb.writeUInt32LE(glb.length, 8);
+  let offset = 12;
+  for (const chunk of chunks) { chunk.copy(glb, offset); offset += chunk.length; }
+  return glb;
+};
+const externalBufferDocument = uri => ({
+  asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
+  meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+  accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] }],
+  bufferViews: [{ buffer: 0, byteLength: 36 }], buffers: [{ byteLength: 36, uri }],
+});
 const meshes = group => { const found = []; group.traverse(object => { if (object.isMesh) found.push(object); }); return found; };
 
 const box = (name, x) => { const group = new THREE.Group(); group.name = name; group.position.x = x; const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 0.5, 0.7), new THREE.MeshStandardMaterial({ color: '#cc8844' })); group.add(mesh); return group; };
@@ -113,6 +134,34 @@ test('rejects external resource references before the loader can make network re
   const external = await fixture('external-resource.glb');
   await assert.rejects(() => library.importFiles([fakeFile('external.glb', external)]), /外部资源|内嵌/);
   assert.equal(library.size, 0);
+});
+
+test('rejects duplicate JSON chunks before any external request', async () => {
+  const previousFetch = globalThis.fetch;
+  let fetchCalls = 0;
+  globalThis.fetch = async () => { fetchCalls += 1; return new Response(Buffer.alloc(36), { status: 200 }); };
+  try {
+    const safe = externalBufferDocument(undefined);
+    const malicious = externalBufferDocument('https://example.invalid/external.bin');
+    const library = new AssetLibrary();
+    await assert.rejects(() => library.importFiles([fakeFile('duplicate-json.glb', buildGlb([safe, malicious]))]), /重复的 JSON/);
+    assert.equal(fetchCalls, 0);
+    assert.equal(library.size, 0);
+  } finally { globalThis.fetch = previousFetch; }
+});
+
+test('rejects object-shaped resource tables before any external request', async () => {
+  const previousFetch = globalThis.fetch;
+  let fetchCalls = 0;
+  globalThis.fetch = async () => { fetchCalls += 1; return new Response(Buffer.alloc(36), { status: 200 }); };
+  try {
+    const document = externalBufferDocument('https://example.invalid/external.bin');
+    document.buffers = { 0: document.buffers[0] };
+    const library = new AssetLibrary();
+    await assert.rejects(() => library.importFiles([fakeFile('object-buffers.glb', buildGlb([document]))]), /buffers 必须是数组/);
+    assert.equal(fetchCalls, 0);
+    assert.equal(library.size, 0);
+  } finally { globalThis.fetch = previousFetch; }
 });
 
 test('points at the inline transcoder when a KTX2 GLB is parsed without one', async () => {

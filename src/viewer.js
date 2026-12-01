@@ -116,16 +116,9 @@ export class FoodViewer {
   }
 
   load(recipe) {
-    this.stopDemo();
-    if (this.gizmoEnabled) this.disableGizmo();
-    this.mixers.forEach(({ mixer }) => mixer.stopAllAction());
-    this.mixers = []; this.animationAvailable = false; this.animationPlaying = false;
-    this.controls.autoRotate = false; this.lastInteraction = performance.now();
-    this.container.dataset.autoRotate = this.autoRotateEnabled ? 'waiting' : 'off';
-    this.isolatedId = null; this.setHover(null);
     const old = [...this.food.children];
     const next = new THREE.Group();
-    this.explodeCtx = createExplosionContext(recipe);
+    const explodeCtx = createExplosionContext(recipe);
     try {
       recipe.layers.forEach((layer, index) => {
         let object;
@@ -137,11 +130,19 @@ export class FoodViewer {
         }
         object.name = layer.id; object.userData.layer = layer;
         object.scale.fromArray(layer.scale); object.rotation.set(...layer.rotation);
-        object.position.fromArray(getLayerPosition(layer, 0.82, this.explodeCtx));
+        object.position.fromArray(getLayerPosition(layer, 0.82, explodeCtx));
         object.traverse(mesh => { mesh.userData.layerId = layer.id; });
         next.add(object);
       });
     } catch (error) { disposeObject(next); throw error; }
+    this.stopDemo();
+    if (this.gizmoEnabled) this.disableGizmo();
+    this.mixers.forEach(({ mixer }) => mixer.stopAllAction());
+    this.mixers = []; this.animationAvailable = false; this.animationPlaying = false;
+    this.controls.autoRotate = false; this.lastInteraction = performance.now();
+    this.container.dataset.autoRotate = this.autoRotateEnabled ? 'waiting' : 'off';
+    this.isolatedId = null; this.setHover(null);
+    this.explodeCtx = explodeCtx;
     old.forEach(object => { this.food.remove(object); disposeObject(object); });
     [...next.children].forEach(object => this.food.add(object));
     this.food.children.forEach(object => {
@@ -337,11 +338,12 @@ export class FoodViewer {
     const object = this.food.children.find(child => child.name === layer.id);
     if (!object) return false;
     object.userData.layer = layer;
-    object.position.fromArray(getLayerPosition(layer, this.progress));
     object.scale.fromArray(layer.scale);
     object.rotation.set(...layer.rotation);
     const index = this.recipe?.layers.findIndex(item => item.id === layer.id) ?? -1;
     if (index >= 0) this.recipe.layers[index] = layer;
+    this.explodeCtx = createExplosionContext(this.recipe);
+    this.food.children.forEach(child => child.position.fromArray(getLayerPosition(child.userData.layer, this.progress, this.explodeCtx)));
     this.positionStage(); this.refit = 30; this.dirty = true; this.render();
     return true;
   }

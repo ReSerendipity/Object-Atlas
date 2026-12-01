@@ -189,23 +189,56 @@ const inspectGlb = buffer => {
   if (!validGlb(buffer)) throw new Error('不是有效的 GLB 2.0 文件，或文件头已损坏');
   const bytes = readAsBytes(buffer);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const jsonLength = view.getUint32(12, true);
-  if (jsonLength < 2 || 20 + jsonLength > bytes.byteLength || view.getUint32(16, true) !== 0x4e4f534a) throw new Error('GLB 的 JSON 清单已损坏');
+  const decoder = new TextDecoder();
+  let offset = 12;
+  let chunkIndex = 0;
+  let jsonCount = 0;
+  let binCount = 0;
   let json;
-  try {
-    json = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + jsonLength)));
-  } catch {
-    throw new Error('GLB 的 JSON 清单无法解析');
+  while (offset < bytes.byteLength) {
+    if (offset + 8 > bytes.byteLength) throw new Error('GLB 的 chunk 头已损坏');
+    const chunkLength = view.getUint32(offset, true); offset += 4;
+    const chunkType = view.getUint32(offset, true); offset += 4;
+    if (chunkLength % 4 !== 0) throw new Error('GLB 的 chunk 长度必须按 4 字节对齐');
+    if (offset + chunkLength > bytes.byteLength) throw new Error('GLB 的 chunk 数据已损坏');
+    if (chunkIndex === 0 && chunkType !== 0x4e4f534a) throw new Error('GLB 的第一个 chunk 必须是 JSON');
+    if (chunkType === 0x4e4f534a) {
+      jsonCount += 1;
+      if (jsonCount > 1) throw new Error('GLB 包含重复的 JSON chunk');
+      try { json = JSON.parse(decoder.decode(bytes.subarray(offset, offset + chunkLength))); }
+      catch { throw new Error('GLB 的 JSON 清单无法解析'); }
+    } else if (chunkType === 0x004e4942) {
+      binCount += 1;
+      if (binCount > 1) throw new Error('GLB 包含重复的 BIN chunk');
+    }
+    offset += chunkLength;
+    chunkIndex += 1;
   }
-  const external = [...(Array.isArray(json.buffers) ? json.buffers : []), ...(Array.isArray(json.images) ? json.images : [])]
-    .map(resource => resource?.uri).filter(uri => typeof uri === 'string' && !/^data:/i.test(uri));
+  if (jsonCount !== 1 || !json || typeof json !== 'object' || Array.isArray(json)) throw new Error('GLB 必须包含唯一的 JSON 清单');
+  for (const key of ['buffers', 'images', 'bufferViews', 'accessors', 'meshes', 'nodes', 'scenes', 'materials', 'textures', 'samplers', 'animations', 'skins', 'cameras']) {
+    if (json[key] !== undefined && !Array.isArray(json[key])) throw new Error(`GLB 的 ${key} 必须是数组`);
+  }
+  const external = [];
+  (json.buffers ?? []).forEach((resource, index) => {
+    if (!resource || typeof resource !== 'object' || Array.isArray(resource)) throw new Error('GLB 的 buffer 清单无效');
+    if (resource.uri === undefined) {
+      if (index === 0 && binCount !== 1) throw new Error('GLB 缓冲必须内嵌在 BIN chunk 中');
+    } else if (typeof resource.uri !== 'string' || !/^data:/i.test(resource.uri)) external.push(resource.uri);
+  });
+  (json.images ?? []).forEach(resource => {
+    if (!resource || typeof resource !== 'object' || Array.isArray(resource)) throw new Error('GLB 的 image 清单无效');
+    if (resource.uri === undefined && resource.bufferView === undefined) throw new Error('GLB 贴图必须内嵌');
+    else if (resource.uri !== undefined && (typeof resource.uri !== 'string' || !/^data:/i.test(resource.uri))) external.push(resource.uri);
+  });
   if (external.length) throw new Error('GLB 引用了外部资源；请导出为贴图与缓冲全部内嵌的 GLB，页面不会联网加载外部资源');
-  const accessors = Array.isArray(json.accessors) ? json.accessors : [];
+  const accessors = json.accessors ?? [];
   let triangles = 0;
-  for (const mesh of Array.isArray(json.meshes) ? json.meshes : []) {
-    for (const primitive of Array.isArray(mesh.primitives) ? mesh.primitives : []) {
+  for (const mesh of json.meshes ?? []) {
+    for (const primitive of Array.isArray(mesh?.primitives) ? mesh.primitives : []) {
       const accessor = primitive.indices === undefined || primitive.indices === null ? accessors[primitive.attributes?.POSITION] : accessors[primitive.indices];
-      if (Number.isFinite(accessor?.count)) triangles += Math.ceil(accessor.count / 3);
+      if (!Number.isFinite(accessor?.count)) continue;
+      const mode = primitive.mode ?? 4;
+      triangles += mode === 4 ? Math.floor(accessor.count / 3) : mode === 5 || mode === 6 ? Math.max(0, accessor.count - 2) : 0;
     }
   }
   if (triangles > MAX_TRIANGLES) throw new Error('GLB 网格面数超过 200 万，当前 MVP 无法流畅拆解');
@@ -286,7 +319,12 @@ export class AssetLibrary {
     let gltf;
     try {
       const data = buffer instanceof ArrayBuffer ? buffer.slice(0) : buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
-      const loader = new GLTFLoader();
+      const manager = new THREE.LoadingManager();
+      manager.setURLModifier(url => {
+        if (/^(?:data:|blob:)/i.test(url)) return url;
+        throw new Error('GLB 不允许加载外部资源');
+      });
+      const loader = new GLTFLoader(manager);
       if (declared.includes('KHR_draco_mesh_compression')) loader.setDRACOLoader(getDracoLoader());
       if (declared.includes('EXT_meshopt_compression')) {
         await MeshoptDecoder.ready;

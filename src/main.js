@@ -17,6 +17,31 @@ const collection = recipes.map(validateRecipe);
 const state = createRecipeState(collection[0]);
 let isolated = false;
 let viewer;
+const animationDebug = $('#animation-debug');
+if (new URLSearchParams(location.search).get('debug') === 'animation' && animationDebug) animationDebug.hidden = false;
+const updateAnimationDebug = () => {
+  if (!animationDebug || animationDebug.hidden || !viewer?.recipe) return;
+  const progress = viewer.progress;
+  const values = {
+    progress: `${(progress * 100).toFixed(1)}%`,
+    target: `${(viewer.target * 100).toFixed(1)}%`,
+    phase: progress <= 0 ? 'assembled' : progress < 0.45 ? 'scatter' : progress < 1 ? 'pack' : 'exploded',
+    mode: viewer.container.dataset.explodeMode || 'orbit',
+    autoRotate: viewer.container.dataset.autoRotate || 'off',
+    demo: viewer.demo ? 'on' : 'off',
+  };
+  Object.entries(values).forEach(([key, value]) => {
+    const field = animationDebug.querySelector(`[data-debug-field="${key}"]`);
+    if (field) field.textContent = value;
+  });
+};
+const debugAnimationFrame = () => {
+  if (!animationDebug || animationDebug.hidden) return;
+  updateAnimationDebug();
+  requestAnimationFrame(debugAnimationFrame);
+};
+$('#close-animation-debug')?.addEventListener('click', () => { animationDebug.hidden = true; });
+requestAnimationFrame(debugAnimationFrame);
 let toastTimeout;
 let objectSequence = 0;
 let partQuery = '';
@@ -342,6 +367,7 @@ function applyRecipe(recipe, { temporary = false } = {}) {
   const clean = validateRecipe(recipe);
   const stageOn = clean.stage !== 'none';
   viewer.load(clean);
+  viewer.setAutoRotate(false);
   viewer.setStage(stageOn);
   const index = temporary ? collection.length : upsertRecipe(clean);
   state.setRecipe(clean); isolated = false;

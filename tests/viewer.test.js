@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { FoodViewer } from '../src/viewer.js';
 import { recipes } from '../src/recipes.js';
+import { createExplosionContext, getLayerPosition } from '../src/recipe.js';
 
 const fakeElement = () => ({ children: [], classList: { toggle() {} }, setAttribute() {}, addEventListener() {}, append(...items) { this.children.push(...items); }, replaceChildren() { this.children = []; } });
 
@@ -34,16 +35,39 @@ test('stage visibility survives recipe changes but isolation always hides it', (
   assert.equal(viewer.podium.visible, true);
 });
 
-test('updates a selected layer transform without rebuilding the scene', () => {
+test('updates a selected layer on the two-stage path and refreshes its context', () => {
   const viewer = viewerShell();
   viewer.load(recipes[0]);
+  viewer.progress = viewer.target = 0.45;
   const layer = { ...viewer.recipe.layers[0], position: [1, 2, 3], exploded: [4, 5, 6], scale: [2, 2, 2], rotation: [0, 0, 1] };
   assert.equal(viewer.updateLayer(layer), true);
   const object = viewer.food.children.find(child => child.name === layer.id);
-  assert.deepEqual(object.position.toArray(), [3.46, 4.46, 5.46]);
+  const expectedContext = createExplosionContext(viewer.recipe);
+  assert.equal(viewer.explodeCtx.centerY, expectedContext.centerY);
+  assert.deepEqual(object.position.toArray(), getLayerPosition(layer, 0.45, expectedContext));
+  assert.notDeepEqual(object.position.toArray(), getLayerPosition(layer, 0.45));
   assert.deepEqual(object.scale.toArray(), [2, 2, 2]);
   assert.deepEqual(object.rotation.toArray().slice(0, 3), [0, 0, 1]);
   assert.equal(viewer.recipe.layers[0], layer);
+});
+
+test('animate keeps the 45 percent frame on the two-stage path', () => {
+  const previousDocument = globalThis.document;
+  const previousRaf = globalThis.requestAnimationFrame;
+  globalThis.document = { hidden: false };
+  globalThis.requestAnimationFrame = () => 0;
+  try {
+    const viewer = viewerShell({ controls: { update() {} }, autoRotateEnabled: false, autoRotateDelay: 3000, reducedMotion: true, previous: 0, refit: 0 });
+    viewer.load(recipes[0]);
+    viewer.progress = 0.82; viewer.target = 0.45;
+    viewer.animate(16);
+    const object = viewer.food.children[0];
+    assert.equal(viewer.progress, 0.45);
+    assert.deepEqual(object.position.toArray(), getLayerPosition(object.userData.layer, 0.45, viewer.explodeCtx));
+  } finally {
+    globalThis.document = previousDocument;
+    globalThis.requestAnimationFrame = previousRaf;
+  }
 });
 
 test('loads GLB-backed parts through the asset library and keeps the old scene on failure', () => {
@@ -53,8 +77,10 @@ test('loads GLB-backed parts through the asset library and keeps the old scene o
   viewer.load({ ...recipes[0], kind: 'object', stage: 'none', layers: [{ ...recipes[0].layers[0], model: 'glb', asset: { id: 'asset-1', node: '0' } }] });
   assert.equal(viewer.food.children.length, 1);
   const previous = viewer.food.children[0];
+  const previousContext = viewer.explodeCtx;
   assert.throws(() => viewer.load({ ...recipes[0], kind: 'object', stage: 'none', layers: [{ ...recipes[0].layers[0], model: 'glb', asset: { id: 'missing', node: '0' } }] }), /missing asset/);
   assert.equal(viewer.food.children[0], previous, 'failed load must keep the working scene mounted');
+  assert.equal(viewer.explodeCtx, previousContext, 'failed load must keep the working animation context');
 });
 
 test('ingredient IDs matching internal mesh names bind labels to their top-level layer', () => {

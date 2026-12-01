@@ -14,6 +14,7 @@ Thumbs.db
 
 # §13.1：仅本地容器
 /local/*
+!/local/README.internal.md
 !/local/agents/
 /local/agents/*
 !/local/agents/GOTCHAS.md

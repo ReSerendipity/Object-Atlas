@@ -6,6 +6,8 @@
 
 ### Added
 
+- URL 调试开关 `?debug=animation`：默认隐藏的实时动画状态浮层，显示进度、目标、阶段、操作模式、自动旋转与演示状态。
+- `docs/animation.md`：两段式动画配置、坐标公式、接线、复位规则与回归步骤。
 - 初始仓库骨架：治理引用、agent 契约、发布 / 回滚规范与本地台账。
 - 布局探针迁入 `scripts/inspect-exhibit.mjs`，可在 fresh clone 中运行。
 - 最小 CI：`.github/workflows/ci.yml`（install→test→check:layout→build；push main / PR / 手动触发）。
@@ -24,4 +26,13 @@
 
 ### Fixed
 
-- `ARCHITECTURE.md` 按实测修正：根级文件数 10→11、移除不存在的 `.github/dependabot.yml` 引用、生成日期复核到 2026-11-06。
+- 两段式动画的 `updateLayer()` 现在重建并传递 `explodeCtx`，45% 中间态不再退回线性路径。
+- `viewer.load()` 改为事务式提交：GLB 构建失败时旧场景、旧爆炸上下文与 mixer 保持不变。
+- 切换展品时自动旋转按钮、`aria-pressed` 与 `data-auto-rotate` 同步复位。
+- GLB 预检严格校验唯一 JSON/BIN chunk 与数组资源表，拒绝重复 JSON、对象形态 buffers 和所有非 data URI，并由 LoadingManager 二次拒绝外链。
+- 浏览器验收修正两处导出后弹窗已自动关闭的过时断言。
+- `ARCHITECTURE.md` 按实测修正目录计数、数据流与依赖说明，核对日期更新到 2026-11-28。
+
+### Security
+
+- 为 GLB 外链绕过补充回归：重复 JSON chunk 与对象形态资源表均在发起请求前拒绝，断言 `fetchCalls=0`。
