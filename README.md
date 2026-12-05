@@ -32,11 +32,12 @@ npm run test:browser     # 浏览器验收与截图，输出到 output/（不入
 |---|---|
 | `src/` | 页面、查看器、配方与布局审计规则 |
 | `tests/` | 单元测试、浏览器验收脚本与 GLB 夹具 |
+| `scripts/build.mjs`、`scripts/serve.mjs` | 单文件构建与本地预览；对应 `npm run build` / `npm start` |
 | `scripts/inspect-exhibit.mjs` | 展品布局探针 CLI |
-| `docs/` | `animation.md`（动画配置）、`agent-contract.md`（公开契约）与 `release-governance.md`（发布 / 回滚规范） |
+| `docs/` | `animation.md`（动画配置）、`agent-contract.md`（公开契约）、`release-governance.md`（发布 / 回滚规范）与 [`CREDITS.md`](docs/CREDITS.md)（素材与许可） |
 | `dist/`、`output/` | 构建与验收产物，均不入库 |
 
 ## 治理
 
 - 本地 `AGENTS.md`、`.qoder/` 仅本地保留，不入库；`local/agents/GOTCHAS.md` 与 `local/agents/REVISION_LOG.md` 按白名单入库，其余 `local/agents/**` 不入库。
-- 私有仓且无远端部署；首次需要对外分发时，按 `docs/release-governance.md` 先建远端发布链，再改为 tag 驱动。
+- 私有仓且无远端部署；`.github/workflows/release.yml` 的 tag 驱动发布链已存在，但尚无首个已推送的 `v*` tag / Release，首次对外分发尚未发生。发布与回滚按 [`docs/release-governance.md`](docs/release-governance.md) 执行；首个 Release 人工发布后再更新 `distribution` 口径。

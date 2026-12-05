@@ -1,6 +1,10 @@
 import { build } from 'esbuild';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
-const result = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false, outdir: 'dist', legalComments: 'inline', target: ['es2022'] });
+import { fileURLToPath } from 'node:url';
+// npm run build 的工作目录是仓库根；直接执行本脚本时也先回到仓库根，保证 esbuild 与文件输入路径稳定。
+const root = fileURLToPath(new URL('..', import.meta.url));
+process.chdir(root);
+const result = await build({ absWorkingDir: root, entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false, outdir: 'dist', legalComments: 'inline', target: ['es2022'] });
 let html = await readFile('index.html', 'utf8');
 const js = result.outputFiles.find(file => file.path.endsWith('.js')).text.replaceAll('</script', '<\\/script');
 const css = result.outputFiles.find(file => file.path.endsWith('.css'))?.text ?? '';

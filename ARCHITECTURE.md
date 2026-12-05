@@ -1,7 +1,7 @@
 # 架构 — Object-Atlas
 
 > 治理定位：`delivery=service`、`lifecycle=active`（`governance/desired-state.json`）。
-> 本文按 2026-11-28 的实际目录结构生成；数据流与边界须由维护者在实现变更时同步复核。
+> 本文按 2026-12-05 的实际目录结构复核；数据流与边界须由维护者在实现变更时同步复核。
 
 ## 1. 定位
 
@@ -11,21 +11,21 @@
 
 ```text
 应用层：src/ (13)
-工具层：scripts/ (2)
+工具层：scripts/ (4)
 测试层：tests/ (25)
-支撑层：docs/ (4)、.github/ (3)
+支撑层：docs/ (5)、.github/ (3)
 其他层：.githooks/ (1)
-根级层：根级文件 (14)
+根级层：根级文件 (11)
 ```
 
 | 组件 | 目录 | 文件数 | 代表文件 |
 |---|---|---|---|
 | `tests` | `tests/` | 25 | `tests/assets.test.js`, `tests/audit.test.js`, `tests/browser.mjs` |
 | `src` | `src/` | 13 | `src/assets.js`, `src/audit.js`, `src/builder.js` |
-| 根级文件 | `/` | 14 | `.editorconfig`, `.gitattributes`, `.gitignore`, `package-lock.json` |
-| `docs` | `docs/` | 4 | `docs/animation.md`, `docs/agent-contract.md`, `docs/release-governance.md` |
+| 根级文件 | `/` | 11 | `.editorconfig`, `.gitattributes`, `.gitignore`, `package-lock.json` |
+| `docs` | `docs/` | 5 | `docs/animation.md`, `docs/agent-contract.md`, `docs/release-governance.md`, `docs/CREDITS.md` |
 | `.githooks` | `.githooks/` | 1 | `.githooks/pre-push` |
-| `scripts` | `scripts/` | 2 | `scripts/inspect-exhibit.mjs`, `scripts/setup-hooks.mjs` |
+| `scripts` | `scripts/` | 4 | `scripts/build.mjs`, `scripts/serve.mjs`, `scripts/inspect-exhibit.mjs`, `scripts/setup-hooks.mjs` |
 
 依赖方向：入口层（应用 / 页面）调用领域层（业务模块），领域层依赖基础设施层（脚本、配置、模型资产）；反向引用不允许。
 
@@ -36,7 +36,7 @@ index.html + src/main.js + src/style.css
   → esbuild 打包 JS/CSS
   → 内联 Three.js、Draco、Basis
   → dist/index.html
-  → serve.mjs（127.0.0.1）或直接 file:// 打开
+  → scripts/serve.mjs（127.0.0.1）或直接 file:// 打开
 ```
 
 运行期：

@@ -5,7 +5,7 @@
 
 ## 0. 远端优先
 
-本仓当前 `distribution=none`：远端发布链已建成（`.github/workflows/release.yml`，只由 `v*` tag 推送触发），但尚未推过 tag、没有任何 Release，首次对外分发未发生。`dist/index.html` 仍属构建产物、不入库，本地 `npm run build` 仅用于预览。首次正式分发按 §3 推 tag 走完链路，首个 Release 经人工 `published` 后，再按 §10 更新 `distribution`。
+本仓当前 `distribution=none`：发布 workflow 已存在（`.github/workflows/release.yml`，只由 `v*` tag 推送触发），但尚无首个已推送的 `v*` tag / Release，首次对外分发未发生。本机有一个 2026-11-10 创建、未推送的 `v1.0.0` 旧标签；它不代表远端 tag 或 Release，首次正式发版前须核对版本与当前代码，不得直接假定该标签可用于发布。`dist/index.html` 仍属构建产物、不入库，本地 `npm run build` 仅用于预览。首次正式分发按 §3 推 tag 走完链路，首个 Release 经人工 `published` 后，再按 §10 更新 `distribution`。
 
 ## 1. 版本号规范
 
@@ -84,7 +84,7 @@
 
 **D. 无法回滚时的降级说明**
 
-本仓为**单文件静态站**、无服务端状态（`serve.mjs` 仅本地 `127.0.0.1` 预览；`src/storage.js` 走浏览器 IndexedDB，不上传、无后端）：
+本仓为**单文件静态站**、无服务端状态（`scripts/serve.mjs` 仅本地 `127.0.0.1` 预览；`src/storage.js` 走浏览器 IndexedDB，不上传、无后端）：
 
 - **不存在服务端回滚动作**：没有可回滚的数据库迁移、接口版本或服务端配置，回滚不涉及数据一致性补偿。
 - **降级手段只有「撤回分发」**：把已 `published` 的 Release 改回 **draft**（或删除该 Release，属破坏性动作须所有者单独授权），使产物不再对外可见；必要时把 tag 指向的代码用 `git revert` 处理。

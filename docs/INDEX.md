@@ -11,6 +11,7 @@
 | [`ARCHITECTURE.md`](../ARCHITECTURE.md) | 架构说明（组件与依赖方向、数据流、边界） | 现行 |
 | [`animation.md`](animation.md) | 两段式动画配置、接线、调试与回归 | 现行 |
 | [`CHANGELOG.md`](../CHANGELOG.md) | 变更记录（Keep a Changelog） | 现行 |
+| [`CREDITS.md`](CREDITS.md) | 第三方组件、字体与原创素材许可说明 | 现行 |
 | `docs/agent-contract.md` | Agent 契约 v2（tracked 副本） | 现行 |
 | `docs/release-governance.md` | 发布 / 回滚规范（本地化） | 现行 |
 
