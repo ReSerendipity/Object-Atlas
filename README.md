@@ -19,6 +19,9 @@
 npm install
 npm test                 # 单元测试（node:test）
 npm run build            # 生成 dist/index.html（构建产物不入库）
+npm run clean            # 将构建缓存和 node_modules 移入用户目录备份
+npm run clean -- --dry-run
+npm run test:clean       # 清理器临时目录安全性测试
 npm start                # 本地预览
 npm run check:layout     # 展品布局探针（硬门禁，0 红灯才算通过）
 npm run test:browser     # 浏览器验收与截图，输出到 output/（不入库）

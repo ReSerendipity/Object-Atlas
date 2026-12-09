@@ -18,3 +18,5 @@
 | 9 | `updateLayer()` 漏传 `explodeCtx`，测试还固化线性坐标 | 在 45% 静止态编辑部件位置 | 部件跳到旧线性路径；45% 实测 `[0.9,0,0]`，两段式应为 `[0,0,0.48]` | 更新配方后重建 ctx，并用当前 progress 重算所有层；viewer 测试直接断言 45% 运行时坐标 | 2026-11-28 |
 | 10 | `load()` 在构建成功前替换 `explodeCtx` | GLB 资产缺失导致加载失败 | 旧模型树保留，但旧场景后续动画使用失败配方的角度和 centerY | 新场景与 ctx 先在局部变量构建，成功后再提交；失败保持旧 ctx/mixer/isolation | 2026-11-28 |
 | 11 | GLB 外链预检只读首个 JSON 且只认数组资源表 | 导入重复 JSON chunk 或数字键对象 buffers 的 GLB | 预检放行，Three 读取最后 JSON 后实际发出外链请求；本机回环复现 `requests=1` | 严格校验唯一 JSON/BIN chunk 与数组形态，URI 仅允许 data，LoadingManager 再做拒绝外链兜底；反例断言 0 请求 | 2026-11-28 |
+| 12 | 构建脚本迁到 `scripts/` 后只改文件读取路径，没固定 esbuild 的工作目录 | 从仓库根以外直接执行 `node <repo>/scripts/build.mjs` | esbuild 先于 `process.chdir()` 启动，报 `Could not resolve "src/main.js"` | 在 `build()` 前设置仓库根，并用 `absWorkingDir` 同时固定 esbuild 解析基准；从仓外目录复跑验证 | 2026-12-05 |
+| 13 | clean 命令依赖仓库外的 Windows 脚本 [sig:clean-command-external-path] | 从新克隆或 macOS/Linux 项目目录运行清理命令 | `../scripts/clean-build-artifacts.ps1` 不随仓库发布，且依赖 Windows 盘符与 `robocopy` | 将清理器跟随项目版本控制并用 Node 实现可恢复移动；用临时目录验证 dry-run、保护路径和备份 | 2026-12-09 |

@@ -5,6 +5,8 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "clean": "node scripts/clean-build-artifacts.mjs --categories C,D,E,F",
+    "test:clean": "node --test scripts/clean-build-artifacts.test.mjs",
     "prepare": "node scripts/setup-hooks.mjs",
     "test": "node --test tests/*.test.js",
     "build": "node scripts/build.mjs",
