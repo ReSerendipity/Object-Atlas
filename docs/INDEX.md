@@ -27,7 +27,11 @@
 
 ## 归档文档
 
-无归档文档。
+| 路径 | 用途 | 状态 |
+|---|---|---|
+| [`../_archive/README.internal.snapshot.md`](../_archive/README.internal.snapshot.md) | 旧 `local/README.internal.md` 历史快照（从提交 `0971b52` 恢复，仅作资料留存） | 历史 |
+
+归档索引见 [`../_archive/INDEX.md`](../_archive/INDEX.md)。
 
 ## 状态口径
 
