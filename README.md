@@ -1,8 +1,14 @@
+> **状态：暂时归档（Temporary Archive）｜2026-12-29**
+>
+> 本仓库处于 GitHub 只读归档状态。这是**暂时归档**，不是永久归档，也不代表项目终止。
+> 归档期间，代码、提交历史以及已有的 Release / Pages 保持可访问；公开仓可克隆、Star、Fork，私有仓仅限现有协作者。不能提交代码、发起 Issue / PR、评论或发布新版本。
+> 恢复开发时，由仓库所有者解除归档（unarchive），更新本声明，并同步修改治理台账中的 `lifecycle`。
+> 治理口径见 [ReSerendipity/.github 治理规范 §15.7](https://github.com/ReSerendipity/.github/blob/main/governance/REPOSITORY_GUIDELINES.md)。
 # 解物志 · Object Atlas
 
 > 治理规范：[ReSerendipity/.github/governance](https://github.com/ReSerendipity/.github/tree/main/governance)
 >
-> 治理定位：`delivery=service`、`lifecycle=active`、`distribution=none`（私有仓，暂不对外部署；以 `governance/desired-state.json` 为准）。
+> 治理定位：`delivery=service`、`lifecycle=archived`、`distribution=none`（公开仓，暂时归档；以 `governance/desired-state.json` 为准）。
 
 把食物与日常物件拆成可旋转、可展开的 3D 图鉴，最终构建为单文件 HTML。
 
